@@ -1,0 +1,8 @@
+bin/
+obj/
+.vs/
+.dotnet/
+*.user
+*.suo
+*.log
+desktop.ini

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RootStock Reports</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+</head>
+<body>
+  <header class="app-navbar">
+    <a class="app-brand" href="inventory.html" aria-label="RootStock home">
+      <img src="logo.png" alt="" width="601" height="601">
+      <span>ROOTSTOCK</span>
+    </a>
+
+    <nav class="app-nav" aria-label="Main navigation">
+      <a href="inventory.html">Inventory</a>
+      <a href="orders.html">Orders</a>
+      <a href="customers.html">Customers</a>
+      <a class="active" href="reports.html" aria-current="page">Reports</a>
+      <a href="users.html" data-admin-only hidden>Users</a>
+      <a href="#">About</a>
+    </nav>
+
+    <a class="profile-button" href="profile.html" aria-label="My profile">RS</a>
+  </header>
+
+  <main class="dashboard-page">
+    <section class="dashboard-content reports-page" aria-labelledby="reports-title">
+      <div class="dashboard-header">
+        <h1 id="reports-title" style="margin-bottom: 2rem;">REPORTS</h1>
+      </div>
+
+      <div class="reports-grid">
+        <div class="report-card">
+          <h2 class="report-card-title">Sales Transaction Report</h2>
+          <p class="report-card-desc">Export all sales and order transaction records including ordered plants, quantities, totals, and payments.</p>
+          <button class="report-export-button" type="button" data-export-type="sales">Export to Excel</button>
+        </div>
+
+        <div class="report-card">
+          <h2 class="report-card-title">Inventory Report</h2>
+          <p class="report-card-desc">Export the plants that have available stock on the day this report is generated.</p>
+          <button class="report-export-button" type="button" data-export-type="inventory">Export to Excel</button>
+        </div>
+
+        <div class="report-card">
+          <h2 class="report-card-title">Customer Report</h2>
+          <p class="report-card-desc">Export details of newly added customers over a chosen period.</p>
+          <button class="report-export-button" type="button" data-export-type="customer">Export to Excel</button>
+        </div>
+
+        <div class="report-card">
+          <h2 class="report-card-title">Restock Report</h2>
+          <p class="report-card-desc">Export up to 15 plants that were most recently restocked.</p>
+          <button class="report-export-button" type="button" data-export-type="restock">Export to Excel</button>
+        </div>
+      </div>
+
+      <div class="export-history-section">
+        <p class="form-status" id="reports-feedback" role="status" aria-live="polite"></p>
+        <div class="data-table-card reports-history-card">
+          <table class="users-table reports-table">
+            <thead>
+              <tr>
+                <th>File Name</th>
+                <th>Report Type</th>
+                <th>Date Exported</th>
+                <th>Exported By</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody data-history-table-body>
+              <tr>
+                <td colspan="5">Loading export history...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" data-date-modal hidden>
+    <section class="user-modal" role="dialog" aria-modal="true" aria-labelledby="date-modal-title">
+      <form class="user-form" data-date-form novalidate>
+        <h2 class="modal-title" id="date-modal-title" data-date-modal-title>Select Date Range</h2>
+
+        <div class="field-group">
+          <label for="report-start-date">Start Date</label>
+          <input id="report-start-date" name="startDate" type="date" required>
+        </div>
+
+        <div class="field-group">
+          <label for="report-end-date">End Date</label>
+          <input id="report-end-date" name="endDate" type="date" required>
+        </div>
+
+        <p class="form-status" id="date-form-status" role="status" aria-live="polite"></p>
+
+        <div class="form-actions">
+          <button class="button-secondary" type="button" data-close-date-modal>Cancel</button>
+          <button class="button-primary" type="submit" data-date-submit-button>
+            <span data-date-submit-label>Generate Report</span>
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <script src="auth.js?v=20260509"></script>
+  <script src="reports.js?v=20260511"></script>
+</body>
+</html>

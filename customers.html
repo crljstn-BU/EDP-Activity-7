@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RootStock Customers</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-navbar">
+    <a class="app-brand" href="inventory.html" aria-label="RootStock home">
+      <img src="logo.png" alt="" width="601" height="601">
+      <span>ROOTSTOCK</span>
+    </a>
+
+    <nav class="app-nav" aria-label="Main navigation">
+      <a href="inventory.html">Inventory</a>
+      <a href="orders.html">Orders</a>
+      <a class="active" href="customers.html" aria-current="page">Customers</a>
+      <a href="reports.html">Reports</a>
+      <a href="users.html" data-admin-only hidden>Users</a>
+      <a href="#">About</a>
+    </nav>
+
+    <a class="profile-button" href="profile.html" aria-label="My profile">RS</a>
+  </header>
+
+  <main class="dashboard-page">
+    <section class="dashboard-content users-page" aria-labelledby="customers-title">
+      <div class="dashboard-header">
+        <h1 id="customers-title">CUSTOMERS</h1>
+
+        <div class="dashboard-toolbar">
+          <button class="add-user-button" type="button" data-open-add-customer>
+            Add Customer
+            <span aria-hidden="true">+</span>
+          </button>
+
+          <label class="dashboard-search">
+            <span class="sr-only">Search for customers</span>
+            <input type="search" placeholder="Search for Customers" data-customers-search>
+          </label>
+        </div>
+      </div>
+
+      <p class="form-status users-feedback" data-customers-feedback role="status" aria-live="polite"></p>
+
+      <div class="data-table-card">
+        <table class="users-table customers-table">
+          <thead>
+            <tr>
+              <th><input type="checkbox" aria-label="Select all customers"></th>
+              <th>CUSTOMER NAME</th>
+              <th>CONTACT NO.</th>
+              <th>CUSTOMER ADDRESS</th>
+              <th>ACTION</th>
+            </tr>
+          </thead>
+          <tbody data-customers-table-body>
+            <tr>
+              <td colspan="6">Loading customers...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" data-add-customer-modal hidden>
+    <section class="user-modal" role="dialog" aria-modal="true" aria-labelledby="add-customer-title">
+      <div class="user-modal-header">
+        <h2 id="add-customer-title" data-customer-modal-title>Add Customer</h2>
+      </div>
+
+      <form class="user-modal-form" data-add-customer-form novalidate>
+        <p class="form-status" id="add-customer-status" role="status" aria-live="polite"></p>
+
+        <div class="user-form-grid">
+          <div class="field-group">
+            <label for="customer-first-name">First Name</label>
+            <input id="customer-first-name" name="firstName" type="text" maxlength="45" required>
+          </div>
+
+          <div class="field-group">
+            <label for="customer-last-name">Last Name</label>
+            <input id="customer-last-name" name="lastName" type="text" maxlength="45" required>
+          </div>
+
+          <div class="field-group">
+            <label for="customer-contact-number">Contact No.</label>
+            <input id="customer-contact-number" name="contactNumber" type="text" maxlength="30" inputmode="tel" required>
+          </div>
+
+          <div class="field-group">
+            <label for="customer-address">Customer Address</label>
+            <input id="customer-address" name="address" type="text" maxlength="160" required>
+          </div>
+        </div>
+
+        <div class="user-modal-actions">
+          <button class="modal-secondary-button" type="button" data-close-add-customer>Cancel</button>
+          <button class="add-user-button" type="submit">
+            <strong data-add-customer-submit-label>Create Customer</strong>
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+  <script src="auth.js?v=20260509"></script>
+  <script src="customers.js?v=20260510-2"></script>
+</body>
+</html>

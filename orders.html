@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RootStock Orders</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+</head>
+<body>
+  <header class="app-navbar">
+    <a class="app-brand" href="inventory.html" aria-label="RootStock home">
+      <img src="logo.png" alt="" width="601" height="601">
+      <span>ROOTSTOCK</span>
+    </a>
+
+    <nav class="app-nav" aria-label="Main navigation">
+      <a href="inventory.html">Inventory</a>
+      <a class="active" href="orders.html" aria-current="page">Orders</a>
+      <a href="customers.html">Customers</a>
+      <a href="reports.html">Reports</a>
+      <a href="users.html" data-admin-only hidden>Users</a>
+      <a href="#">About</a>
+    </nav>
+
+    <a class="profile-button" href="profile.html" aria-label="My profile">RS</a>
+  </header>
+
+  <main class="dashboard-page">
+    <section class="dashboard-content users-page" aria-labelledby="orders-title">
+      <div class="dashboard-header">
+        <h1 id="orders-title">ORDERS</h1>
+
+        <div class="dashboard-toolbar">
+          <button class="add-user-button" type="button" data-open-order-modal>
+            Add Order
+            <span aria-hidden="true">+</span>
+          </button>
+
+          <label class="dashboard-search">
+            <span class="sr-only">Search for orders</span>
+            <input type="search" placeholder="Search for Orders" data-orders-search>
+          </label>
+        </div>
+      </div>
+
+      <p class="form-status users-feedback" data-orders-feedback role="status" aria-live="polite"></p>
+
+      <div class="data-table-card">
+        <table class="users-table orders-table">
+          <thead>
+            <tr>
+              <th><input type="checkbox" aria-label="Select all orders"></th>
+              <th>ORDER ID</th>
+              <th>STATUS</th>
+              <th>AMOUNT</th>
+              <th>CUSTOMER NAME</th>
+              <th>CONTACT NO.</th>
+              <th>DATE ORDERED</th>
+              <th>ACTION</th>
+            </tr>
+          </thead>
+          <tbody data-orders-table-body>
+            <tr>
+              <td colspan="8">Loading orders...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" data-order-modal hidden>
+    <section class="user-modal pos-modal" role="dialog" aria-modal="true" aria-labelledby="order-modal-title">
+      <form class="pos-form" data-order-form novalidate>
+        
+        <div class="pos-layout">
+          <!-- Left Panel -->
+          <div class="pos-left-panel">
+            <div class="pos-header-bar">
+              <div class="pos-field">
+                <label for="pos-search">SEARCH PRODUCT</label>
+                <div class="pos-search-wrapper">
+                  <input id="pos-search" type="search" placeholder="Search" data-pos-search>
+                  <span class="search-icon">🔍</span>
+                </div>
+              </div>
+              <div class="pos-field">
+                <label for="order-customer">CUSTOMER</label>
+                <select id="order-customer" name="customerId" required>
+                  <option value="">Select a customer</option>
+                </select>
+              </div>
+              <div class="pos-field">
+                <label for="order-date">DATE</label>
+                <input id="order-date" name="dateOrdered" type="date" required>
+              </div>
+              <div class="pos-field">
+                <label for="order-status">STATUS</label>
+                <select id="order-status" name="status" required>
+                  <option value="pending">Pending</option>
+                  <option value="to_be_delivered">To be delivered</option>
+                  <option value="delivered">Delivered</option>
+                </select>
+              </div>
+            </div>
+            
+            <p class="form-status pos-form-status" id="order-form-status" role="status" aria-live="polite"></p>
+
+            <div class="pos-product-grid" data-pos-products>
+              <!-- Products injected here -->
+            </div>
+          </div>
+
+          <!-- Right Panel -->
+          <div class="pos-right-panel">
+            <div class="pos-cart-header">
+              <div class="pos-grand-total">
+                <span>GRAND TOTAL</span>
+                <span data-order-total>0.00</span>
+              </div>
+              <div class="pos-cart-columns">
+                <span>Product</span>
+                <span>Qty</span>
+                <span>Price</span>
+                <span>Amount</span>
+              </div>
+            </div>
+
+            <div class="pos-cart-list" data-order-items>
+              <!-- Cart items injected here -->
+            </div>
+
+            <div class="pos-cart-footer">
+              <div class="pos-qty-section">
+                <label>PRODUCT QUANTITY</label>
+                <div class="pos-qty-control">
+                  <button type="button" data-pos-qty-minus aria-label="Decrease quantity">◀</button>
+                  <input type="number" data-pos-qty-input value="1" min="1" aria-label="Quantity">
+                  <button type="button" data-pos-qty-plus aria-label="Increase quantity">▶</button>
+                </div>
+              </div>
+              
+              <div class="pos-actions">
+                <button class="pos-btn-add" type="submit" data-order-submit-button>
+                  <strong data-order-submit-label>Add Order</strong>
+                </button>
+                <button class="pos-btn-close" type="button" data-close-order-modal>Close</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <script src="auth.js?v=20260509"></script>
+  <script src="reports.js?v=20260511b"></script>
+  <script src="orders.js?v=20260511"></script>
+</body>
+</html>

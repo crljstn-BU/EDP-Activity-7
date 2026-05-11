@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RootStock Users</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-navbar">
+    <a class="app-brand" href="inventory.html" aria-label="RootStock home">
+      <img src="logo.png" alt="" width="601" height="601">
+      <span>ROOTSTOCK</span>
+    </a>
+
+    <nav class="app-nav" aria-label="Main navigation">
+      <a href="inventory.html">Inventory</a>
+      <a href="orders.html">Orders</a>
+      <a href="customers.html">Customers</a>
+      <a href="reports.html">Reports</a>
+      <a class="active" href="users.html" aria-current="page" data-admin-only hidden>Users</a>
+      <a href="#">About</a>
+    </nav>
+
+    <a class="profile-button" href="profile.html" aria-label="My profile">RS</a>
+  </header>
+
+  <main class="dashboard-page">
+    <section class="dashboard-content users-page" aria-labelledby="users-title">
+      <div class="dashboard-header">
+        <h1 id="users-title">Users</h1>
+
+        <div class="dashboard-toolbar">
+          <button class="add-user-button" type="button" data-open-add-user>
+            Add User
+            <span aria-hidden="true">+</span>
+          </button>
+
+          <label class="dashboard-search">
+            <span class="sr-only">Search for users</span>
+            <input type="search" placeholder="Search for Users" data-users-search>
+          </label>
+        </div>
+      </div>
+
+      <p class="form-status users-feedback" data-users-feedback role="status" aria-live="polite"></p>
+
+      <div class="data-table-card">
+        <table class="users-table">
+          <thead>
+            <tr>
+              <th>Username</th>
+              <th>First Name</th>
+              <th>Last Name</th>
+              <th>Email</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody data-users-table-body>
+            <tr>
+              <td colspan="6">Loading users...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" data-add-user-modal hidden>
+    <section class="user-modal" role="dialog" aria-modal="true" aria-labelledby="add-user-title">
+      <div class="user-modal-header">
+        <h2 id="add-user-title" data-admin-user-title>Add User</h2>
+      </div>
+
+      <form class="user-modal-form" data-admin-user-form novalidate>
+        <p class="form-status" id="admin-user-status" role="status" aria-live="polite"></p>
+
+        <div class="user-form-grid">
+          <div class="field-group">
+            <label for="admin-user-email">Email</label>
+            <input id="admin-user-email" name="email" type="email" autocomplete="email" maxlength="255" required>
+          </div>
+
+          <div class="field-group">
+            <label for="admin-user-full-name">Full Name</label>
+            <input id="admin-user-full-name" name="fullName" type="text" autocomplete="name" maxlength="91" required>
+          </div>
+
+          <div class="field-group" data-admin-password-field>
+            <label for="admin-user-password">Password</label>
+            <div class="password-input">
+              <input id="admin-user-password" name="password" type="password" autocomplete="new-password" maxlength="128" required>
+              <button class="password-toggle" type="button" data-password-toggle aria-label="Show password" aria-pressed="false">
+                <span class="password-toggle-eye" aria-hidden="true">
+                  <svg class="password-toggle-icon icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2 12s3.7-6 10-6 10 6 10 6-3.7 6-10 6-10-6-10-6Z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                  <svg class="password-toggle-icon icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 3l18 18"></path>
+                    <path d="M10.6 10.6A3 3 0 0 0 12 15a3 3 0 0 0 2.4-4.4"></path>
+                    <path d="M9.9 5.1A11.2 11.2 0 0 1 12 5c6.3 0 10 7 10 7a19.3 19.3 0 0 1-4 4.9"></path>
+                    <path d="M6.6 6.6A19.1 19.1 0 0 0 2 12s3.7 7 10 7a10.8 10.8 0 0 0 5.4-1.4"></path>
+                  </svg>
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <div class="field-group" data-admin-password-field>
+            <label for="admin-user-confirm-password">Confirm Password</label>
+            <div class="password-input">
+              <input id="admin-user-confirm-password" name="confirmPassword" type="password" autocomplete="new-password" maxlength="128" required>
+              <button class="password-toggle" type="button" data-password-toggle aria-label="Show password" aria-pressed="false">
+                <span class="password-toggle-eye" aria-hidden="true">
+                  <svg class="password-toggle-icon icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2 12s3.7-6 10-6 10 6 10 6-3.7 6-10 6-10-6-10-6Z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                  <svg class="password-toggle-icon icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 3l18 18"></path>
+                    <path d="M10.6 10.6A3 3 0 0 0 12 15a3 3 0 0 0 2.4-4.4"></path>
+                    <path d="M9.9 5.1A11.2 11.2 0 0 1 12 5c6.3 0 10 7 10 7a19.3 19.3 0 0 1-4 4.9"></path>
+                    <path d="M6.6 6.6A19.1 19.1 0 0 0 2 12s3.7 7 10 7a10.8 10.8 0 0 0 5.4-1.4"></path>
+                  </svg>
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="user-modal-actions">
+          <button class="modal-secondary-button" type="button" data-close-add-user>Cancel</button>
+          <button class="add-user-button" type="submit">
+            <strong data-admin-user-submit-label>Create User</strong>
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+  <script src="auth.js"></script>
+</body>
+</html>
