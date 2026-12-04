@@ -6,7 +6,8 @@ const notificationsPageState = {
 };
 const usersPageState = {
   query: "",
-  users: []
+  users: [],
+  sortRules: []
 };
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -243,6 +244,13 @@ async function initializeUsersPage(currentUser) {
     searchInput.dataset.bound = "true";
     searchInput.addEventListener("input", () => {
       usersPageState.query = searchInput.value.trim();
+      renderCurrentUsersTable(tableBody, feedbackElement);
+    });
+  }
+
+  const thead = document.querySelector(".users-table thead");
+  if (thead && window.RootStockTableSort) {
+    window.RootStockTableSort.bindHeaderClicks(thead, usersPageState.sortRules, () => {
       renderCurrentUsersTable(tableBody, feedbackElement);
     });
   }
@@ -1734,6 +1742,9 @@ function closeAdminUserModal(form, modal, statusElement) {
 }
 
 function renderUsersTable(tableBody, users, statusElement) {
+  if (window.RootStockTableSort) {
+    window.RootStockTableSort.updateHeaderUI(".users-table thead", usersPageState.sortRules);
+  }
   tableBody.innerHTML = "";
   const visibleUsers = filterUsers(users, usersPageState.query);
 
@@ -1865,28 +1876,39 @@ function renderCurrentUsersTable(tableBody, statusElement) {
 
 function filterUsers(users, query) {
   const normalizedQuery = String(query || "").trim().toLowerCase();
-  const visibleUsers = users.filter(
+  let visibleUsers = users.filter(
     (user) => String(user.email || "").toLowerCase() !== "justin123@gmail.com"
   );
 
-  if (!normalizedQuery) {
-    return visibleUsers;
+  if (normalizedQuery) {
+    visibleUsers = visibleUsers.filter((user) => {
+      const haystack = [
+        user.username,
+        user.firstName,
+        user.lastName,
+        user.fullName,
+        user.email,
+        user.status
+      ]
+        .map((value) => String(value || "").toLowerCase())
+        .join(" ");
+
+      return haystack.includes(normalizedQuery);
+    });
   }
 
-  return visibleUsers.filter((user) => {
-    const haystack = [
-      user.username,
-      user.firstName,
-      user.lastName,
-      user.fullName,
-      user.email,
-      user.status
-    ]
-      .map((value) => String(value || "").toLowerCase())
-      .join(" ");
+  if (window.RootStockTableSort && usersPageState.sortRules.length > 0) {
+    const extractors = {
+      username: (u) => u.username || "",
+      firstName: (u) => u.firstName || "",
+      lastName: (u) => u.lastName || "",
+      email: (u) => u.email || "",
+      status: (u) => u.status || ""
+    };
+    return window.RootStockTableSort.sortList(visibleUsers, usersPageState.sortRules, extractors);
+  }
 
-    return haystack.includes(normalizedQuery);
-  });
+  return visibleUsers;
 }
 
 function getUserFromRow(row) {

@@ -33,10 +33,19 @@ public sealed class InventoryReportRowDto
 
 public sealed class CustomerReportRowDto
 {
+    [System.Text.Json.Serialization.JsonPropertyName("customerId")]
     public int CustomerId { get; init; }
+
+    [System.Text.Json.Serialization.JsonPropertyName("fullName")]
     public string FullName { get; init; } = string.Empty;
+
+    [System.Text.Json.Serialization.JsonPropertyName("contactNumber")]
     public string ContactNumber { get; init; } = string.Empty;
+
+    [System.Text.Json.Serialization.JsonPropertyName("address")]
     public string Address { get; init; } = string.Empty;
+
+    [System.Text.Json.Serialization.JsonPropertyName("createdAt")]
     public DateTime CreatedAt { get; init; }
 }
 

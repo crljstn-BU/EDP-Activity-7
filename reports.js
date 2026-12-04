@@ -100,13 +100,22 @@
         { header: "Address", key: "address", width: 46 },
         { header: "Date Added", key: "createdAt", width: 22 }
       ],
-      mapRows: (rows) => rows.map((row) => ({
-        customerId: row.customerId,
-        fullName: row.fullName || "",
-        contactNumber: row.contactNumber || "",
-        address: row.address || "",
-        createdAt: formatReportDateTime(row.createdAt)
-      })),
+      mapRows: (rows) => rows.map((row) => {
+        // Handle both camelCase (fullName) and PascalCase (FullName) from the API,
+        // and fall back to combining firstName + lastName if fullName is absent or "N/A N/A".
+        const firstName = String(row.firstName ?? row.FirstName ?? "").trim();
+        const lastName = String(row.lastName ?? row.LastName ?? "").trim();
+        const rawFull = String(row.fullName ?? row.FullName ?? "").trim();
+        const combinedFallback = [firstName, lastName].filter(v => v && v !== "N/A").join(" ").trim();
+        const fullName = (rawFull && rawFull !== "N/A N/A") ? rawFull : (combinedFallback || rawFull || "");
+        return {
+          customerId: row.customerId ?? row.CustomerId,
+          fullName,
+          contactNumber: row.contactNumber ?? row.ContactNumber ?? "",
+          address: row.address ?? row.Address ?? "",
+          createdAt: formatReportDateTime(row.createdAt ?? row.CreatedAt)
+        };
+      }),
       summary: (rows) => ({
         label: "Customers Added",
         value: rows.length
@@ -933,6 +942,38 @@
     }
   }
 
+  let historyData = [];
+  const historySortRules = [];
+
+  function renderHistoryTable() {
+    const tableBody = document.querySelector("[data-history-table-body]");
+    if (!(tableBody instanceof HTMLElement)) {
+      return;
+    }
+
+    if (window.RootStockTableSort) {
+      window.RootStockTableSort.updateHeaderUI(".reports-table thead", historySortRules);
+    }
+
+    if (historyData.length === 0) {
+      tableBody.innerHTML = '<tr><td colspan="5">No reports exported yet.</td></tr>';
+      return;
+    }
+
+    const extractors = {
+      fileName: (i) => i.fileName || "",
+      reportType: (i) => i.reportType || "",
+      exportedAt: (i) => i.exportedAt || "",
+      exportedBy: (i) => i.exportedBy || ""
+    };
+
+    const sorted = window.RootStockTableSort
+      ? window.RootStockTableSort.sortList(historyData, historySortRules, extractors)
+      : historyData;
+
+    tableBody.innerHTML = sorted.map(buildHistoryRowMarkup).join("");
+  }
+
   async function loadExportHistory() {
     const tableBody = document.querySelector("[data-history-table-body]");
 
@@ -964,12 +1005,14 @@
         return;
       }
 
-      if (result.data.length === 0) {
-        tableBody.innerHTML = '<tr><td colspan="5">No reports exported yet.</td></tr>';
-        return;
+      historyData = result.data;
+      const thead = document.querySelector(".reports-table thead");
+      if (thead && window.RootStockTableSort) {
+        window.RootStockTableSort.bindHeaderClicks(thead, historySortRules, () => {
+          renderHistoryTable();
+        });
       }
-
-      tableBody.innerHTML = result.data.map(buildHistoryRowMarkup).join("");
+      renderHistoryTable();
     } catch {
       tableBody.innerHTML = '<tr><td colspan="5">Unable to reach the API.</td></tr>';
     }
@@ -1123,7 +1166,13 @@
   }
 
   function buildCustomerTrendAnalytics(rows) {
-    const grouped = groupCountByDate(rows, "createdAt");
+    // Normalize raw API rows so groupCountByDate can always find the createdAt field
+    // regardless of whether the API serializes as camelCase or PascalCase.
+    const normalizedRows = rows.map(r => ({
+      ...r,
+      createdAt: r.createdAt ?? r.CreatedAt
+    }));
+    const grouped = groupCountByDate(normalizedRows, "createdAt");
 
     return {
       description: "Sheet 2 contains a customer visit trend chart based on customer additions in the selected period.",

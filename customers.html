@@ -17,6 +17,7 @@
       <a href="inventory.html">Inventory</a>
       <a href="orders.html">Orders</a>
       <a class="active" href="customers.html" aria-current="page">Customers</a>
+      <a href="personnel.html">Personnel</a>
       <a href="reports.html">Reports</a>
       <a href="users.html" data-admin-only hidden>Users</a>
       <a href="#">About</a>
@@ -49,22 +50,44 @@
         <table class="users-table customers-table">
           <thead>
             <tr>
-              <th><input type="checkbox" aria-label="Select all customers"></th>
-              <th>CUSTOMER NAME</th>
-              <th>CONTACT NO.</th>
-              <th>CUSTOMER ADDRESS</th>
+              <th><input type="checkbox" aria-label="Select all customers" data-select-all-customers></th>
+              <th class="is-sortable" data-sort-key="customerId">CUSTOMER ID <span class="sort-icon">↕</span></th>
+              <th class="is-sortable" data-sort-key="fullName">CUSTOMER NAME <span class="sort-icon">↕</span></th>
+              <th class="is-sortable" data-sort-key="contactNumber">CONTACT NO. <span class="sort-icon">↕</span></th>
+              <th class="is-sortable" data-sort-key="address">CUSTOMER ADDRESS <span class="sort-icon">↕</span></th>
+              <th class="is-sortable" data-sort-key="leadStatus">LEAD STATUS <span class="sort-icon">↕</span></th>
+              <th class="is-sortable" data-sort-key="dateAdded">DATE ADDED <span class="sort-icon">↕</span></th>
               <th>ACTION</th>
             </tr>
           </thead>
           <tbody data-customers-table-body>
             <tr>
-              <td colspan="6">Loading customers...</td>
+              <td colspan="8">Loading customers...</td>
             </tr>
           </tbody>
         </table>
       </div>
     </section>
   </main>
+
+  <div class="modal-backdrop" data-convert-customer-modal hidden>
+    <section class="user-modal convert-modal" role="dialog" aria-modal="true" aria-labelledby="convert-modal-title">
+      <div class="user-modal-header">
+        <h2 id="convert-modal-title">Convert Customer</h2>
+      </div>
+      <div class="user-modal-body" style="padding: 20px 0;">
+        <p style="font-size: 1.05rem; line-height: 1.5; color: #2d3748;" data-convert-modal-message>
+          Set customer lead status to converted?
+        </p>
+      </div>
+      <div class="user-modal-actions" style="display: flex; gap: 12px; justify-content: flex-end;">
+        <button class="modal-secondary-button" type="button" data-cancel-convert>Cancel</button>
+        <button class="add-user-button" type="button" data-confirm-convert style="background: #1e5631; color: #fff;">
+          <strong>Set as Converted</strong>
+        </button>
+      </div>
+    </section>
+  </div>
 
   <div class="modal-backdrop" data-add-customer-modal hidden>
     <section class="user-modal" role="dialog" aria-modal="true" aria-labelledby="add-customer-title">
@@ -78,22 +101,31 @@
         <div class="user-form-grid">
           <div class="field-group">
             <label for="customer-first-name">First Name</label>
-            <input id="customer-first-name" name="firstName" type="text" maxlength="45" required>
+            <input id="customer-first-name" name="firstName" type="text" maxlength="45" placeholder="Leave empty for N/A">
           </div>
 
           <div class="field-group">
             <label for="customer-last-name">Last Name</label>
-            <input id="customer-last-name" name="lastName" type="text" maxlength="45" required>
+            <input id="customer-last-name" name="lastName" type="text" maxlength="45" placeholder="Leave empty for N/A">
           </div>
 
           <div class="field-group">
             <label for="customer-contact-number">Contact No.</label>
-            <input id="customer-contact-number" name="contactNumber" type="text" maxlength="30" inputmode="tel" required>
+            <input id="customer-contact-number" name="contactNumber" type="text" maxlength="30" inputmode="tel" placeholder="Leave empty for N/A">
           </div>
 
           <div class="field-group">
             <label for="customer-address">Customer Address</label>
-            <input id="customer-address" name="address" type="text" maxlength="160" required>
+            <input id="customer-address" name="address" type="text" maxlength="160" placeholder="Leave empty for N/A">
+          </div>
+
+          <div class="field-group">
+            <label for="customer-lead-status">Lead Status</label>
+            <select id="customer-lead-status" name="leadStatus" data-customer-lead-status-input>
+              <option value="new" selected>NEW</option>
+              <option value="no_reply">NO REPLY</option>
+              <option value="converted">CONVERTED</option>
+            </select>
           </div>
         </div>
 
@@ -106,7 +138,216 @@
       </form>
     </section>
   </div>
+
+  <!-- Customer Creation Choice Modal (Add 1 Customer vs Add Multiple Customers) -->
+  <div class="modal-backdrop" data-customer-choice-modal hidden>
+    <section class="invoice-choice-modal customer-choice-modal" role="dialog" aria-modal="true" aria-labelledby="customer-choice-title">
+      <div class="invoice-choice-header">
+        <h2 id="customer-choice-title" class="invoice-choice-title">ADD CUSTOMER</h2>
+        <button type="button" class="customer-history-close-btn" data-close-customer-choice aria-label="Close options">&times;</button>
+      </div>
+      <p class="invoice-choice-subtitle">Select how you would like to add customers:</p>
+      <div class="invoice-choice-cards">
+        <div class="invoice-choice-card" data-choose-customer-type="single" tabindex="0" role="button">
+          <div class="invoice-choice-card-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+          </div>
+          <div class="invoice-choice-card-title">Add 1 Customer</div>
+          <p class="invoice-choice-card-desc">Standard form to add an individual customer record with First Name, Last Name, Contact No., and Address.</p>
+        </div>
+        <div class="invoice-choice-card is-list" data-choose-customer-type="batch" tabindex="0" role="button">
+          <div class="invoice-choice-card-icon is-list-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+          </div>
+          <div class="invoice-choice-card-title">Add Multiple Customers</div>
+          <p class="invoice-choice-card-desc">Batch table to enter multiple customers quickly, with automatic row adding and lead status assignment.</p>
+        </div>
+      </div>
+      <div style="display: flex; justify-content: flex-end;">
+        <button class="modal-secondary-button" type="button" data-close-customer-choice>Cancel</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Batch Add Customers Modal -->
+  <div class="modal-backdrop" data-batch-customer-modal hidden>
+    <section class="user-modal batch-customer-modal" role="dialog" aria-modal="true" aria-labelledby="batch-customer-title">
+      <div class="batch-customer-header">
+        <div class="batch-customer-header-titles">
+          <div class="batch-customer-badge">ADD MULTIPLE CUSTOMERS</div>
+          <h2 id="batch-customer-title" class="batch-customer-title">Add Multiple Customers</h2>
+          <p class="batch-customer-subtitle">Enter customer details and set their lead status in the rows below.</p>
+        </div>
+      </div>
+
+      <div class="batch-customer-toolbar">
+        <div class="batch-toolbar-left">
+          <span class="batch-auto-row-note">Rows will be added automatically as you enter customer details.</span>
+        </div>
+        <div class="batch-toolbar-right">
+          <span class="batch-row-count-badge" data-batch-row-count>1 row</span>
+        </div>
+      </div>
+
+      <!-- Dynamic Customer Grid Table -->
+      <div class="batch-table-container">
+        <table class="batch-customers-grid">
+          <thead>
+            <tr>
+              <th style="width: 40px; text-align: center;">#</th>
+              <th style="width: 20%;">FIRST NAME</th>
+              <th style="width: 20%;">LAST NAME</th>
+              <th style="width: 18%;">CONTACT NO.</th>
+              <th style="width: 26%;">CUSTOMER ADDRESS</th>
+              <th style="width: 16%;">LEAD STATUS</th>
+            </tr>
+          </thead>
+          <tbody data-batch-customer-tbody>
+            <!-- Dynamic rows injected here -->
+          </tbody>
+        </table>
+      </div>
+
+      <div class="batch-shortcut-hint">
+        💡 <strong>Tip:</strong> A new row is automatically added when you enter details into the last row. Empty rows are not included when saving.
+      </div>
+
+      <p class="form-status" id="batch-customer-status" data-batch-customer-feedback role="status" aria-live="polite"></p>
+
+      <div class="batch-customer-footer">
+        <button type="button" class="modal-secondary-button" data-close-batch-customer>Cancel</button>
+        <button type="button" class="add-user-button batch-submit-btn" data-batch-customer-submit>
+          <strong data-batch-submit-label>Add All Customers</strong>
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Customer Purchase History Modal (Matches User Design) -->
+  <div class="modal-backdrop" data-customer-history-modal hidden>
+    <section class="customer-history-modal" role="dialog" aria-modal="true" aria-labelledby="customer-history-title">
+      <div class="customer-history-header">
+        <h2 class="customer-history-title" id="customer-history-title">CUSTOMER PURCHASE HISTORY</h2>
+        <button class="customer-history-close-btn" type="button" data-close-customer-history aria-label="Close purchase history" onclick="window.closeCustomerPurchaseHistoryModal ? window.closeCustomerPurchaseHistoryModal() : document.querySelector('[data-customer-history-modal]').setAttribute('hidden', '')">&times;</button>
+      </div>
+      <div class="customer-history-subbar">
+        <div class="customer-history-name" data-customer-history-name>Customer Name</div>
+      </div>
+      <div class="customer-history-body">
+        <table class="customer-history-table">
+          <thead>
+            <tr>
+              <th>ORDER ID</th>
+              <th>DATE</th>
+              <th>AMOUNT</th>
+            </tr>
+          </thead>
+          <tbody data-customer-history-table-body data-customer-history-items>
+            <!-- Injected dynamically -->
+          </tbody>
+        </table>
+      </div>
+      <div class="customer-history-footer" style="display: flex; justify-content: flex-end; padding: 12px 24px 16px; border-top: 1px solid #e5e7eb; background: #fafafa;">
+        <button class="invoice-close-btn" type="button" data-close-customer-history style="background: #e74c3c; color: #ffffff; border: none; border-radius: 6px; padding: 8px 24px; font-size: 14px; font-weight: 800; cursor: pointer;" onclick="window.closeCustomerPurchaseHistoryModal ? window.closeCustomerPurchaseHistoryModal() : document.querySelector('[data-customer-history-modal]').setAttribute('hidden', '')">Close</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Floating Invoice Modal -->
+  <div class="modal-backdrop" data-invoice-modal hidden>
+    <section class="invoice-modal-card" role="dialog" aria-modal="true" aria-labelledby="invoice-modal-title">
+      <button type="button" data-close-invoice class="modal-close-corner-btn" aria-label="Close invoice">&times;</button>
+      <div class="invoice-top-bar">
+        <div class="invoice-top-rule"></div>
+        <h2 id="invoice-modal-title" class="invoice-title">INVOICE</h2>
+      </div>
+
+      <div class="invoice-meta-grid">
+        <div class="invoice-meta-left">
+          <div class="invoice-section-heading">ISSUED TO:</div>
+          <p class="invoice-info-text" style="font-weight: 700; color: #1e293b;" data-invoice-customer-name>Customer Name</p>
+          <p class="invoice-info-text" data-invoice-customer-address>Customer Address</p>
+          <p class="invoice-info-text" data-invoice-customer-phone>09123456789</p>
+
+          <div class="invoice-section-heading" style="margin-top: 16px;">FROM:</div>
+          <p class="invoice-info-text" style="font-weight: 700; color: #1e293b;">Leni's Nursery</p>
+          <p class="invoice-info-text">Sitio Mabatano, Purok 7,</p>
+          <p class="invoice-info-text">Brgy. Bubulusan, Guinobatan,</p>
+          <p class="invoice-info-text">Albay, 4503</p>
+          <p class="invoice-info-text">09764718866</p>
+        </div>
+
+        <div class="invoice-meta-right">
+          <div class="invoice-info-row">INVOICE NO: <span data-invoice-number>00</span></div>
+          <div class="invoice-info-row">DATE: <span data-invoice-date>00 / 00 / 00</span></div>
+        </div>
+      </div>
+
+      <table class="invoice-table">
+        <thead>
+          <tr>
+            <th>PRODUCT</th>
+            <th>QUANTITY</th>
+            <th>PRICE</th>
+            <th>AMOUNT</th>
+          </tr>
+        </thead>
+        <tbody data-invoice-items-body>
+          <!-- Items injected here -->
+        </tbody>
+      </table>
+
+      <div class="invoice-total-section">
+        <span>TOTAL</span>
+        <span data-invoice-total-amount>PHP 0.00</span>
+      </div>
+
+      <div class="invoice-bottom-rule"></div>
+
+      <div class="invoice-footer-bar" data-html2canvas-ignore="true" style="display: flex; justify-content: flex-end; width: 100%; margin-top: 20px;">
+        <button class="invoice-export-png-btn" type="button" data-export-invoice-png="customer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+          Export as PNG
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Floating Delete Button (Bottom-Right) -->
+  <button class="floating-delete-btn" type="button" data-customers-bulk-bar data-customers-bulk-delete hidden>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+    <span>Delete</span>
+  </button>
+
+  <!-- Delete Confirmation Modal -->
+  <div class="modal-backdrop" data-delete-confirm-modal hidden>
+    <section class="user-modal nursery-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="delete-confirm-title">
+      <div class="user-modal-header">
+        <h2 id="delete-confirm-title" style="color: #b91c1c;">Confirm Deletion</h2>
+      </div>
+      <p style="margin: 16px 0; font-size: 14px; color: #374151; line-height: 1.5;" data-delete-confirm-message>
+        Are you sure you want to delete the selected item(s)? This action cannot be undone.
+      </p>
+      <div class="user-modal-actions" style="display: flex; gap: 12px; justify-content: flex-end;">
+        <button class="modal-secondary-button" type="button" data-delete-confirm-cancel>Cancel</button>
+        <button class="add-user-button" type="button" data-delete-confirm-proceed style="background: #ef4444; color: #fff;">
+          <strong>Delete</strong>
+        </button>
+      </div>
+    </section>
+  </div>
+
   <script src="auth.js?v=20260509"></script>
-  <script src="customers.js?v=20260510-2"></script>
+  <script src="table-sort.js?v=20260512"></script>
+  <script src="html2canvas.min.js"></script>
+  <script src="customers.js?v=20260512"></script>
 </body>
 </html>

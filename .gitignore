@@ -6,3 +6,12 @@ obj/
 *.suo
 *.log
 desktop.ini
+node_modules/
+vendor/
+backups/
+rootstock.db
+rootstock.db-*
+*.xlsx
+database/*.sqlite
+database/*.sqlite-*
+lenis-nursery/

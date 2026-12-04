@@ -19,6 +19,7 @@
       <a href="inventory.html">Inventory</a>
       <a class="active" href="orders.html" aria-current="page">Orders</a>
       <a href="customers.html">Customers</a>
+      <a href="personnel.html">Personnel</a>
       <a href="reports.html">Reports</a>
       <a href="users.html" data-admin-only hidden>Users</a>
       <a href="#">About</a>
@@ -51,19 +52,21 @@
         <table class="users-table orders-table">
           <thead>
             <tr>
-              <th><input type="checkbox" aria-label="Select all orders"></th>
-              <th>ORDER ID</th>
-              <th>STATUS</th>
-              <th>AMOUNT</th>
-              <th>CUSTOMER NAME</th>
-              <th>CONTACT NO.</th>
-              <th>DATE ORDERED</th>
+              <th><input type="checkbox" aria-label="Select all orders" data-select-all-orders></th>
+              <th class="is-sortable" data-sort-key="orderId">ID <span class="sort-icon">↕</span></th>
+              <th class="is-sortable" data-sort-key="status">STATUS <span class="sort-icon">↕</span></th>
+              <th class="is-sortable" data-sort-key="amount">AMOUNT <span class="sort-icon">↕</span></th>
+              <th class="is-sortable" data-sort-key="profit">PROFIT <span class="sort-icon">↕</span></th>
+              <th class="is-sortable" data-sort-key="customerName">CUSTOMER NAME <span class="sort-icon">↕</span></th>
+              <th class="is-sortable" data-sort-key="address">ADDRESS <span class="sort-icon">↕</span></th>
+              <th class="is-sortable" data-sort-key="contactNumber">CONTACT NO. <span class="sort-icon">↕</span></th>
+              <th class="is-sortable" data-sort-key="dateOrdered">DATE ORDERED <span class="sort-icon">↕</span></th>
               <th>ACTION</th>
             </tr>
           </thead>
           <tbody data-orders-table-body>
             <tr>
-              <td colspan="8">Loading orders...</td>
+              <td colspan="10">Loading orders...</td>
             </tr>
           </tbody>
         </table>
@@ -88,20 +91,37 @@
               </div>
               <div class="pos-field">
                 <label for="order-customer">CUSTOMER</label>
-                <select id="order-customer" name="customerId" required>
-                  <option value="">Select a customer</option>
-                </select>
+                <div class="pos-customer-search-wrapper">
+                  <input id="order-customer" type="text" placeholder="Search customer..." autocomplete="off" data-customer-search-input list="order-customer-list" style="width:100%;">
+                  <datalist id="order-customer-list"></datalist>
+                  <input type="hidden" name="customerId" data-customer-id-hidden>
+                </div>
               </div>
               <div class="pos-field">
-                <label for="order-date">DATE</label>
-                <input id="order-date" name="dateOrdered" type="date" required>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <label for="order-date">DATE</label>
+                  <label style="font-size: 11px; font-weight: 700; color: #64748b; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; text-transform: none;">
+                    <input type="checkbox" id="order-date-na" data-order-date-na style="cursor: pointer; width: 13px; height: 13px;"> No date (N/A)
+                  </label>
+                </div>
+                <input id="order-date" name="dateOrdered" type="date">
               </div>
               <div class="pos-field">
                 <label for="order-status">STATUS</label>
                 <select id="order-status" name="status" required>
-                  <option value="pending">Pending</option>
-                  <option value="to_be_delivered">To be delivered</option>
+                  <option value="will_order" selected>Will Order</option>
+                  <option value="for_meetup">For Meetup</option>
+                  <option value="will_pickup">Will Pickup</option>
+                  <option value="waiting_delivery">Waiting for Delivery</option>
                   <option value="delivered">Delivered</option>
+                </select>
+              </div>
+              <div class="pos-field">
+                <label for="order-price-type">PRICING TIER</label>
+                <select id="order-price-type" name="priceType" data-order-price-type>
+                  <option value="retail" selected>Retail Price</option>
+                  <option value="pickup">Pick-up Price</option>
+                  <option value="reseller">Reseller Price</option>
                 </select>
               </div>
             </div>
@@ -115,10 +135,21 @@
 
           <!-- Right Panel -->
           <div class="pos-right-panel">
+            <div class="pos-no-product-banner">
+              <label class="pos-no-product-label" for="order-no-product-toggle">
+                <input type="checkbox" id="order-no-product-toggle" data-no-products-toggle>
+                <span>No chosen product yet (Inquiry / Future Order)</span>
+              </label>
+            </div>
+
             <div class="pos-cart-header">
               <div class="pos-grand-total">
                 <span>GRAND TOTAL</span>
                 <span data-order-total>0.00</span>
+              </div>
+              <div class="pos-discount-bar">
+                <label for="order-discount">DISCOUNT (PHP)</label>
+                <input id="order-discount" name="orderDiscount" type="number" min="0" step="1" placeholder="0.00" value="0" data-order-discount-input>
               </div>
               <div class="pos-cart-columns">
                 <span>Product</span>
@@ -133,12 +164,26 @@
             </div>
 
             <div class="pos-cart-footer">
-              <div class="pos-qty-section">
-                <label>PRODUCT QUANTITY</label>
-                <div class="pos-qty-control">
-                  <button type="button" data-pos-qty-minus aria-label="Decrease quantity">◀</button>
-                  <input type="number" data-pos-qty-input value="1" min="1" aria-label="Quantity">
-                  <button type="button" data-pos-qty-plus aria-label="Increase quantity">▶</button>
+              <div class="pos-item-controls">
+                <div class="pos-qty-section">
+                  <label for="order-item-qty">PRODUCT QUANTITY</label>
+                  <div class="pos-qty-control">
+                    <button type="button" data-pos-qty-minus aria-label="Decrease quantity">◀</button>
+                    <input id="order-item-qty" type="number" data-pos-qty-input value="1" min="1" aria-label="Quantity">
+                    <button type="button" data-pos-qty-plus aria-label="Increase quantity">▶</button>
+                  </div>
+                </div>
+                <div class="pos-price-section">
+                  <label for="order-item-price">UNIT PRICE (PHP)</label>
+                  <div class="pos-price-control">
+                    <input id="order-item-price" type="number" data-pos-price-input value="0" min="0" step="1" aria-label="Unit price">
+                  </div>
+                </div>
+                <div class="pos-price-section">
+                  <label for="order-item-cost">COST PRICE (PHP)</label>
+                  <div class="pos-price-control">
+                    <input id="order-item-cost" type="number" data-pos-cost-input value="0" min="0" step="1" aria-label="Cost price">
+                  </div>
                 </div>
               </div>
               
@@ -155,8 +200,526 @@
     </section>
   </div>
 
+  <!-- Invoice Modal (Matches User Design) -->
+  <div class="modal-backdrop" data-invoice-modal hidden>
+    <section class="invoice-modal-card" role="dialog" aria-modal="true" aria-labelledby="invoice-modal-title">
+      <button type="button" data-close-invoice class="modal-close-corner-btn" aria-label="Close invoice" data-html2canvas-ignore="true">&times;</button>
+      <div class="invoice-top-bar">
+        <div class="invoice-top-rule"></div>
+        <h2 id="invoice-modal-title" class="invoice-title">INVOICE</h2>
+      </div>
+
+      <div class="invoice-meta-grid">
+        <div class="invoice-meta-left">
+          <div class="invoice-section-heading">ISSUED TO:</div>
+          <p class="invoice-info-text" style="font-weight: 700; color: #1e293b;" data-invoice-customer-name>Customer Name</p>
+          <p class="invoice-info-text" data-invoice-customer-address>Customer Address</p>
+          <p class="invoice-info-text" data-invoice-customer-phone>09123456789</p>
+
+          <div class="invoice-section-heading" style="margin-top: 16px;">FROM:</div>
+          <p class="invoice-info-text" style="font-weight: 700; color: #1e293b;">Leni's Nursery</p>
+          <p class="invoice-info-text">Sitio Mabatano, Purok 7,</p>
+          <p class="invoice-info-text">Brgy. Bubulusan, Guinobatan,</p>
+          <p class="invoice-info-text">Albay, 4503</p>
+          <p class="invoice-info-text">09764718866</p>
+        </div>
+
+        <div class="invoice-meta-right">
+          <div class="invoice-info-row">INVOICE NO: <span data-invoice-number>00</span></div>
+          <div class="invoice-info-row">DATE: <span data-invoice-date>00 / 00 / 00</span></div>
+        </div>
+      </div>
+
+      <table class="invoice-table">
+        <thead>
+          <tr>
+            <th>PRODUCT</th>
+            <th>QUANTITY</th>
+            <th>PRICE</th>
+            <th>AMOUNT</th>
+          </tr>
+        </thead>
+        <tbody data-invoice-items-body>
+          <!-- Items injected here -->
+        </tbody>
+      </table>
+
+      <div class="invoice-total-section">
+        <span>TOTAL</span>
+        <span data-invoice-total-amount>PHP 0.00</span>
+      </div>
+
+      <div class="invoice-bottom-rule"></div>
+
+      <div class="invoice-footer-bar" data-html2canvas-ignore="true" style="display: flex; justify-content: flex-end; width: 100%; margin-top: 20px;">
+        <button class="invoice-export-png-btn" type="button" data-export-invoice-png="customer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+          Export as PNG
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- 0-Stock Nursery Sourcing Confirmation Modal -->
+  <div class="modal-backdrop" data-nursery-confirm-modal hidden>
+    <section class="user-modal nursery-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="nursery-confirm-title">
+      <div class="user-modal-header">
+        <h2 id="nursery-confirm-title" style="color: #b45309;">Nursery Sourcing Confirmation</h2>
+      </div>
+      <p style="margin: 12px 0 6px 0; font-size: 14px; color: #374151; line-height: 1.5;">
+        The following product(s) have <strong>0 stock</strong>:
+      </p>
+      <ul class="nursery-stock-list" data-nursery-zero-stock-list>
+        <!-- Zero stock products listed here -->
+      </ul>
+      <p style="font-size: 14px; font-weight: 700; color: #1e293b; margin-bottom: 18px;">
+        Are these supplied from other nurseries?
+      </p>
+      <div class="user-modal-actions" style="display: flex; gap: 12px; justify-content: flex-end;">
+        <button class="modal-secondary-button" type="button" data-nursery-confirm-cancel>No, Cancel</button>
+        <button class="add-user-button" type="button" data-nursery-confirm-proceed style="background: #1e5631; color: #fff;">
+          <strong>Yes, Proceed</strong>
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Floating Deliver in Batch Button (Bottom-Right alongside Delete) -->
+  <button class="floating-deliver-batch-btn" type="button" data-orders-deliver-batch hidden>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
+    <span>Deliver in Batch</span>
+  </button>
+
+  <!-- Floating Delete Button (Bottom-Right) -->
+  <button class="floating-delete-btn" type="button" data-orders-bulk-bar data-orders-bulk-delete hidden>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+    <span>Delete</span>
+  </button>
+
+  <!-- Batch Deliver Confirmation Modal -->
+  <div class="modal-backdrop" data-batch-deliver-modal hidden>
+    <section class="user-modal batch-deliver-modal" role="dialog" aria-modal="true" aria-labelledby="batch-deliver-title">
+      <div class="user-modal-header">
+        <h2 id="batch-deliver-title" style="color: #15803d; display: flex; align-items: center; gap: 8px;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
+          Deliver in Batch
+        </h2>
+      </div>
+
+      <p style="margin: 12px 0 16px 0; font-size: 14px; color: #475569; line-height: 1.5;">
+        Dispatch selected orders together to minimize transportation costs.
+      </p>
+
+      <div class="batch-metrics-grid">
+        <div class="batch-metric-box">
+          <span>Selected Orders</span>
+          <strong data-batch-orders-count>0</strong>
+        </div>
+        <div class="batch-metric-box">
+          <span>Batch Profit</span>
+          <strong data-batch-total-profit>PHP 0.00</strong>
+        </div>
+        <div class="batch-metric-box">
+          <span>10% Personnel Profit</span>
+          <strong class="is-commission" data-batch-total-commission>PHP 0.00</strong>
+        </div>
+      </div>
+
+      <div class="batch-orders-preview" data-batch-orders-list>
+        <!-- Table rows of selected orders rendered dynamically -->
+      </div>
+
+      <div style="margin: 16px 0;">
+        <label for="batch-personnel-select" style="display: block; font-size: 13px; font-weight: 800; text-transform: uppercase; color: #1e5631; margin-bottom: 6px;">
+          Choose Delivery Personnel *
+        </label>
+        <select id="batch-personnel-select" data-batch-personnel-select required style="width: 100%; height: 42px; padding: 0 12px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 14px; font-weight: 600; color: #1e293b; background: #fff;">
+          <option value="">-- Select Personnel --</option>
+        </select>
+        <p style="margin: 6px 0 0 0; font-size: 12px; color: #64748b;">
+          Assigned personnel will receive 10% of every order's profit.
+        </p>
+      </div>
+
+      <div class="user-modal-actions" style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 20px;">
+        <button class="modal-secondary-button" type="button" data-batch-deliver-cancel>Cancel</button>
+        <button class="add-user-button" type="button" data-batch-deliver-proceed style="background: #15803d; color: #fff;">
+          <strong>Confirm & Deliver Batch</strong>
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Order Delete Confirm Modal -->
+  <div class="modal-backdrop" data-order-delete-confirm-modal hidden>
+    <section class="user-modal nursery-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="order-delete-confirm-title">
+      <div class="user-modal-header">
+        <h2 id="order-delete-confirm-title" style="color: #b91c1c;">Confirm Deletion</h2>
+      </div>
+      <p style="margin: 16px 0; font-size: 14px; color: #374151; line-height: 1.5;" data-order-delete-confirm-message>
+        Are you sure you want to delete the selected order(s)? This action cannot be undone.
+      </p>
+      <div class="user-modal-actions" style="display: flex; gap: 12px; justify-content: flex-end;">
+        <button class="modal-secondary-button" type="button" data-order-delete-confirm-cancel>Cancel</button>
+        <button class="add-user-button" type="button" data-order-delete-confirm-proceed style="background: #ef4444; color: #fff;">
+          <strong>Delete</strong>
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Waiting for Delivery Confirmation Modal -->
+  <div class="modal-backdrop" data-waiting-delivery-modal hidden>
+    <section class="user-modal nursery-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="waiting-delivery-title">
+      <div class="user-modal-header">
+        <h2 id="waiting-delivery-title" style="color: #075b3e;">Waiting for Delivery</h2>
+      </div>
+      <p style="margin: 16px 0; font-size: 14px; color: #374151; line-height: 1.5;" data-waiting-delivery-message>
+        Changing this order's status to <strong>Waiting for Delivery</strong> will update the status and open this order in the order editor.
+      </p>
+      <div class="user-modal-actions" style="display: flex; gap: 12px; justify-content: flex-end;">
+        <button class="modal-secondary-button" type="button" data-waiting-delivery-cancel>Cancel</button>
+        <button class="add-user-button" type="button" data-waiting-delivery-proceed style="background: #1e5631; color: #fff;">
+          <strong>Proceed</strong>
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Delivered Status Confirmation Modal -->
+  <div class="modal-backdrop" data-delivered-confirm-modal hidden>
+    <section class="user-modal nursery-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="delivered-confirm-title">
+      <div class="user-modal-header">
+        <h2 id="delivered-confirm-title" style="color: #118d2e;">Confirm Delivered Status</h2>
+      </div>
+      <p style="margin: 16px 0 12px 0; font-size: 14px; color: #374151; line-height: 1.5;" data-delivered-confirm-message>
+        Are you sure you want to mark this order as <strong>DELIVERED</strong>?<br><br>
+        <strong style="color: #b45309;">⚠️ Note:</strong> Once marked as delivered, the order cannot be edited and its status cannot be changed.
+      </p>
+
+      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <span style="display: block; font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase;">Order Profit</span>
+          <strong style="font-size: 16px; color: #1e293b;" data-single-delivery-profit>PHP 0.00</strong>
+        </div>
+        <div style="text-align: right;">
+          <span style="display: block; font-size: 11px; font-weight: 800; color: #15803d; text-transform: uppercase;">Personnel Share (10%)</span>
+          <strong style="font-size: 16px; color: #15803d;" data-single-delivery-commission>PHP 0.00</strong>
+        </div>
+      </div>
+
+      <div style="margin-bottom: 18px;">
+        <label for="single-order-personnel-select" style="display: block; font-size: 13px; font-weight: 800; text-transform: uppercase; color: #1e5631; margin-bottom: 6px;">
+          Choose Delivery Personnel *
+        </label>
+        <select id="single-order-personnel-select" data-single-order-personnel required style="width: 100%; height: 42px; padding: 0 12px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 14px; font-weight: 600; color: #1e293b; background: #fff;">
+          <option value="">-- Select Personnel --</option>
+        </select>
+      </div>
+
+      <div class="user-modal-actions" style="display: flex; gap: 12px; justify-content: flex-end;">
+        <button class="modal-secondary-button" type="button" data-delivered-confirm-cancel>Cancel</button>
+        <button class="add-user-button" type="button" data-delivered-confirm-proceed style="background: #118d2e; color: #fff;">
+          <strong>Yes, Mark Delivered</strong>
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Invoice Choice Modal (Customer vs Admin) -->
+  <div class="modal-backdrop" data-invoice-choice-modal hidden>
+    <section class="invoice-choice-modal" role="dialog" aria-modal="true" aria-labelledby="invoice-choice-title">
+      <div class="invoice-choice-header">
+        <h2 id="invoice-choice-title" class="invoice-choice-title">INVOICE OPTIONS</h2>
+        <button type="button" class="customer-history-close-btn" data-close-invoice-choice aria-label="Close invoice options">&times;</button>
+      </div>
+      <p class="invoice-choice-subtitle" data-invoice-choice-subtitle>Choose an invoice view for this order</p>
+      <div class="invoice-choice-cards">
+        <div class="invoice-choice-card" data-choose-invoice-type="customer">
+          <div class="invoice-choice-card-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+          </div>
+          <div class="invoice-choice-card-title">Customer Invoice</div>
+          <p class="invoice-choice-card-desc">Standard customer receipt showing selling price, item quantities, and order total.</p>
+        </div>
+        <div class="invoice-choice-card is-admin" data-choose-invoice-type="admin">
+          <div class="invoice-choice-card-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+          </div>
+          <div class="invoice-choice-card-title">Admin Invoice</div>
+          <p class="invoice-choice-card-desc">Audit breakdown including cost price, selling price, unit profit, and total profit.</p>
+        </div>
+      </div>
+      <div style="display: flex; justify-content: flex-end;">
+        <button class="modal-secondary-button" type="button" data-close-invoice-choice>Cancel</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Admin Invoice Modal -->
+  <div class="modal-backdrop" data-admin-invoice-modal hidden>
+    <section class="admin-invoice-modal-card" role="dialog" aria-modal="true" aria-labelledby="admin-invoice-title">
+      <button type="button" data-close-admin-invoice class="modal-close-corner-btn" aria-label="Close admin invoice" data-html2canvas-ignore="true">&times;</button>
+      <div class="invoice-top-bar">
+        <div class="invoice-top-rule"></div>
+        <div>
+          <div class="admin-badge">Admin Audit View</div>
+          <h2 id="admin-invoice-title" class="invoice-title">ADMIN INVOICE</h2>
+        </div>
+      </div>
+
+      <div class="invoice-meta-grid">
+        <div class="invoice-meta-left">
+          <div class="invoice-section-heading">CUSTOMER INFORMATION:</div>
+          <p class="invoice-info-text" style="font-weight: 700; color: #1e293b;" data-admin-invoice-customer-name>Customer Name</p>
+          <p class="invoice-info-text" data-admin-invoice-customer-address>Customer Address</p>
+          <p class="invoice-info-text" data-admin-invoice-customer-phone>09123456789</p>
+        </div>
+        <div class="invoice-meta-right">
+          <div class="invoice-info-row">ORDER NO: <span data-admin-invoice-number>00</span></div>
+          <div class="invoice-info-row">DATE: <span data-admin-invoice-date>00 / 00 / 00</span></div>
+          <div class="invoice-info-row">STATUS: <span data-admin-invoice-status>WILL ORDER</span></div>
+        </div>
+      </div>
+
+      <table class="admin-invoice-table">
+        <thead>
+          <tr>
+            <th>PRODUCT</th>
+            <th>QTY</th>
+            <th>COST PRICE</th>
+            <th>SELLING PRICE</th>
+            <th>TOTAL AMOUNT</th>
+            <th>PROFIT</th>
+          </tr>
+        </thead>
+        <tbody data-admin-invoice-items-body>
+          <!-- Admin rows injected dynamically -->
+        </tbody>
+      </table>
+
+      <div class="admin-profit-summary-box" style="grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));">
+        <div class="admin-profit-metric">
+          <span class="admin-profit-metric-label">Total Revenue</span>
+          <span class="admin-profit-metric-value" data-admin-invoice-total-revenue>PHP 0.00</span>
+        </div>
+        <div class="admin-profit-metric">
+          <span class="admin-profit-metric-label">Total Cost</span>
+          <span class="admin-profit-metric-value" data-admin-invoice-total-cost>PHP 0.00</span>
+        </div>
+        <div class="admin-profit-metric">
+          <span class="admin-profit-metric-label">Total Profit</span>
+          <span class="admin-profit-metric-value is-profit" data-admin-invoice-total-profit>PHP 0.00</span>
+        </div>
+        <div class="admin-profit-metric" data-admin-invoice-personnel-box hidden>
+          <span class="admin-profit-metric-label">Delivered By</span>
+          <span class="admin-profit-metric-value" data-admin-invoice-personnel style="font-size: 16px; color: #1e293b;">N/A</span>
+        </div>
+        <div class="admin-profit-metric" data-admin-invoice-commission-box hidden>
+          <span class="admin-profit-metric-label">10% Profit Commission</span>
+          <span class="admin-profit-metric-value is-profit" data-admin-invoice-commission>PHP 0.00</span>
+        </div>
+      </div>
+
+      <div class="invoice-bottom-rule"></div>
+
+      <div class="invoice-footer-bar" data-html2canvas-ignore="true" style="display: flex; justify-content: flex-end; width: 100%; margin-top: 16px;">
+        <button class="invoice-export-png-btn is-admin" type="button" data-export-invoice-png="admin">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+          Export as PNG
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Order Creation Choice Modal (Standard vs List) -->
+  <div class="modal-backdrop" data-order-choice-modal hidden>
+    <section class="invoice-choice-modal order-choice-modal" role="dialog" aria-modal="true" aria-labelledby="order-choice-title">
+      <div class="invoice-choice-header">
+        <h2 id="order-choice-title" class="invoice-choice-title">CREATE ORDER</h2>
+        <button type="button" class="customer-history-close-btn" data-close-order-choice aria-label="Close order options">&times;</button>
+      </div>
+      <p class="invoice-choice-subtitle">Choose how you would like to create this order</p>
+      <div class="invoice-choice-cards">
+        <div class="invoice-choice-card" data-choose-order-type="standard" tabindex="0" role="button">
+          <div class="invoice-choice-card-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="9" cy="21" r="1"></circle>
+              <circle cx="20" cy="21" r="1"></circle>
+              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+            </svg>
+          </div>
+          <div class="invoice-choice-card-title">Standard POS Order</div>
+          <p class="invoice-choice-card-desc">Interactive product catalog with image cards, pricing tier selection, and visual cart management.</p>
+        </div>
+        <div class="invoice-choice-card is-list" data-choose-order-type="list" tabindex="0" role="button">
+          <div class="invoice-choice-card-icon is-list-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="8" y1="6" x2="21" y2="6"></line>
+              <line x1="8" y1="12" x2="21" y2="12"></line>
+              <line x1="8" y1="18" x2="21" y2="18"></line>
+              <line x1="3" y1="6" x2="3.01" y2="6"></line>
+              <line x1="3" y1="12" x2="3.01" y2="12"></line>
+              <line x1="3" y1="18" x2="3.01" y2="18"></line>
+            </svg>
+          </div>
+          <div class="invoice-choice-card-title">Order from List</div>
+          <p class="invoice-choice-card-desc">Fast text-based ordering. Enter customer name, then type plant items formatted as <code>plant_name - quantity</code> with Tab autocomplete.</p>
+        </div>
+      </div>
+      <div style="display: flex; justify-content: flex-end;">
+        <button class="modal-secondary-button" type="button" data-close-order-choice>Cancel</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Create Order from List Modal -->
+  <div class="modal-backdrop" data-list-order-modal hidden>
+    <section class="user-modal list-order-modal" role="dialog" aria-modal="true" aria-labelledby="list-order-modal-title">
+      <div class="list-order-header">
+        <div class="list-order-header-titles">
+          <div class="list-order-badge">QUICK LIST ORDER</div>
+          <h2 id="list-order-modal-title" class="list-order-title">Create Order from List</h2>
+          <p class="list-order-subtitle">Enter customer identifier first, then type plant items formatted as <code>plant_name - quantity</code> (press <kbd>Tab</kbd> to autocomplete plant names).</p>
+        </div>
+        <button type="button" class="customer-history-close-btn" data-close-list-order-modal aria-label="Close modal">&times;</button>
+      </div>
+
+      <div class="list-order-layout">
+        <!-- Left Side: Text Inputs and Suggestions -->
+        <div class="list-order-editor-col">
+          <!-- Step 1: Customer Identifier -->
+          <div class="list-order-section">
+            <div class="list-order-section-header">
+              <span class="list-step-badge">1</span>
+              <label for="list-order-customer-input" class="list-order-section-label">CUSTOMER IDENTIFIER</label>
+            </div>
+            <div class="list-customer-input-wrapper">
+              <input id="list-order-customer-input" type="text" class="list-customer-input" placeholder="Type customer full name..." autocomplete="off" data-list-customer-input>
+              <!-- Customer Suggestions Popup -->
+              <div class="list-suggestions-menu" data-list-customer-suggestions hidden></div>
+            </div>
+            <div class="list-customer-status-badge" data-list-customer-status-badge>
+              Type customer name first to verify registration.
+            </div>
+          </div>
+
+          <!-- Step 2: Plant Items List -->
+          <div class="list-order-section">
+            <div class="list-order-section-header">
+              <span class="list-step-badge">2</span>
+              <div style="flex: 1;">
+                <label for="list-order-items-input" class="list-order-section-label">ORDER ITEMS LIST</label>
+                <div class="list-order-hint">
+                  Format: <code>plant_name - quantity</code> (e.g. <code>Monstera Deliciosa - 2</code>). Press <kbd>Tab</kbd> to autocomplete plant name.
+                </div>
+              </div>
+            </div>
+
+            <div class="list-items-editor-container">
+              <textarea id="list-order-items-input" class="list-items-textarea" rows="7" placeholder="Monstera Deliciosa - 2&#10;Snake Plant - 5&#10;Golden Pothos - 1" data-list-items-input></textarea>
+              <!-- Plant Suggestions Popup -->
+              <div class="list-suggestions-menu list-plant-suggestions" data-list-plant-suggestions hidden></div>
+            </div>
+
+            <!-- Tab Autocomplete Hint -->
+            <div class="list-tab-hint" data-list-tab-hint hidden>
+              <span class="list-tab-hint-key">Tab</span>
+              <span class="list-tab-hint-text">Press Tab to complete: <strong data-list-tab-hint-plant></strong></span>
+            </div>
+
+            <!-- Validation Warnings -->
+            <div class="list-validation-box" data-list-validation-box hidden></div>
+          </div>
+        </div>
+
+        <!-- Right Side: Order Settings & Live Preview -->
+        <div class="list-order-preview-col">
+          <!-- Order Settings -->
+          <div class="list-settings-grid">
+            <div class="pos-field">
+              <label for="list-order-status">STATUS</label>
+              <select id="list-order-status" data-list-order-status>
+                <option value="will_order" selected>Will Order</option>
+                <option value="for_meetup">For Meetup</option>
+                <option value="will_pickup">Will Pickup</option>
+                <option value="waiting_delivery">Waiting Delivery</option>
+                <option value="delivered">Delivered</option>
+              </select>
+            </div>
+            <div class="pos-field">
+              <label for="list-order-tier">PRICING TIER</label>
+              <select id="list-order-tier" data-list-order-tier>
+                <option value="retail" selected>Retail Price</option>
+                <option value="pickup">Pick-up Price</option>
+                <option value="reseller">Reseller Price</option>
+              </select>
+            </div>
+            <div class="pos-field">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <label for="list-order-date">DATE</label>
+                <label style="font-size: 11px; font-weight: 700; color: #64748b; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; text-transform: none;">
+                  <input type="checkbox" id="list-order-date-na" data-list-order-date-na style="cursor: pointer; width: 13px; height: 13px;"> N/A
+                </label>
+              </div>
+              <input id="list-order-date" type="date" data-list-order-date>
+            </div>
+            <div class="pos-field">
+              <label for="list-order-discount">DISCOUNT (₱)</label>
+              <input id="list-order-discount" type="number" min="0" step="any" value="0" placeholder="0" data-list-order-discount>
+            </div>
+          </div>
+
+          <!-- Parsed Items Live Table -->
+          <div class="list-preview-card">
+            <div class="list-preview-title">
+              <span>PARSED ORDER ITEMS</span>
+              <span class="list-items-counter" data-list-items-counter>0 items</span>
+            </div>
+            <div class="list-preview-table-wrapper">
+              <table class="list-preview-table">
+                <thead>
+                  <tr>
+                    <th>PLANT</th>
+                    <th style="text-align: center;">QTY</th>
+                    <th style="text-align: right;">PRICE</th>
+                    <th style="text-align: right;">TOTAL</th>
+                  </tr>
+                </thead>
+                <tbody data-list-preview-tbody>
+                  <tr>
+                    <td colspan="4" class="list-table-empty">No items entered yet. Type items on the left to see live preview.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Total Summary -->
+            <div class="list-order-total-bar">
+              <div class="list-order-total-label">TOTAL AMOUNT</div>
+              <div class="list-order-total-value" data-list-order-total>PHP 0.00</div>
+            </div>
+          </div>
+
+          <!-- Feedback message -->
+          <p class="form-status" data-list-order-feedback role="status" aria-live="polite"></p>
+
+          <!-- Action buttons -->
+          <div class="list-order-actions">
+            <button class="modal-secondary-button" type="button" data-close-list-order-modal>Cancel</button>
+            <button class="add-user-button list-order-submit-btn" type="button" data-list-order-submit disabled>
+              <span data-list-order-submit-label>Create Order</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
   <script src="auth.js?v=20260509"></script>
   <script src="reports.js?v=20260511b"></script>
-  <script src="orders.js?v=20260511"></script>
+  <script src="table-sort.js?v=20260512"></script>
+  <script src="html2canvas.min.js"></script>
+  <script src="orders.js?v=20260512"></script>
 </body>
 </html>

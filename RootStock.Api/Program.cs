@@ -543,27 +543,31 @@ app.MapPost("/api/customers", async (HttpContext httpContext, MySqlConnectionFac
         await using var connection = connectionFactory.CreateConnection();
         await connection.OpenAsync(cancellationToken);
 
-        await using (var duplicateCheck = connection.CreateCommand())
+        var normFullName = NormalizeCustomerFullName(firstName, lastName);
+        if (!string.IsNullOrEmpty(normFullName))
         {
-            duplicateCheck.CommandText = """
-                SELECT 1
-                FROM `CUSTOMER`
-                WHERE LOWER(TRIM(`customer_Fname`)) = LOWER(@firstName)
-                  AND LOWER(TRIM(`customer_Lname`)) = LOWER(@lastName)
-                  AND TRIM(`customer_contactNo`) = @contactNumber
-                LIMIT 1;
-                """;
-            duplicateCheck.Parameters.AddWithValue("@firstName", firstName);
-            duplicateCheck.Parameters.AddWithValue("@lastName", lastName);
-            duplicateCheck.Parameters.AddWithValue("@contactNumber", contactNumber);
-
-            var duplicateExists = await duplicateCheck.ExecuteScalarAsync(cancellationToken);
-
-            if (duplicateExists is not null)
+            await using (var duplicateCheck = connection.CreateCommand())
             {
-                return Results.Json(
-                    new CustomerItemResponse { Success = false, Message = "That customer already exists." },
-                    statusCode: StatusCodes.Status409Conflict);
+                duplicateCheck.CommandText = "SELECT `customer_Fname`, `customer_Lname` FROM `CUSTOMER`;";
+                bool duplicateExists = false;
+                await using var reader = await duplicateCheck.ExecuteReaderAsync(cancellationToken);
+                while (await reader.ReadAsync(cancellationToken))
+                {
+                    var existingFirst = reader.IsDBNull(0) ? string.Empty : reader.GetString(0);
+                    var existingLast = reader.IsDBNull(1) ? string.Empty : reader.GetString(1);
+                    if (NormalizeCustomerFullName(existingFirst, existingLast) == normFullName)
+                    {
+                        duplicateExists = true;
+                        break;
+                    }
+                }
+
+                if (duplicateExists)
+                {
+                    return Results.Json(
+                        new CustomerItemResponse { Success = false, Message = "That customer already exists." },
+                        statusCode: StatusCodes.Status409Conflict);
+                }
             }
         }
 
@@ -601,6 +605,157 @@ app.MapPost("/api/customers", async (HttpContext httpContext, MySqlConnectionFac
     {
         return Results.Json(
             new CustomerItemResponse { Success = false, Message = ex.Message },
+            statusCode: StatusCodes.Status500InternalServerError);
+    }
+}).RequireAuthorization();
+
+app.MapPost("/api/customers/batch", async (HttpContext httpContext, MySqlConnectionFactory connectionFactory, BatchCreateCustomerRequest? request, CancellationToken cancellationToken) =>
+{
+    if (httpContext.User.Identity?.IsAuthenticated != true)
+    {
+        return Results.Json(
+            new BatchCustomerResponse { Success = false, Message = "You must be signed in to add customers." },
+            statusCode: StatusCodes.Status401Unauthorized);
+    }
+
+    var customers = request?.Customers;
+    if (customers is null || customers.Count == 0)
+    {
+        return Results.Json(
+            new BatchCustomerResponse { Success = false, Message = "Please provide at least one customer to add." },
+            statusCode: StatusCodes.Status400BadRequest);
+    }
+
+    try
+    {
+        await using var connection = connectionFactory.CreateConnection();
+        await connection.OpenAsync(cancellationToken);
+
+        var createdList = new List<CustomerItemDto>();
+        var skipped = new List<string>();
+        var seenBatchNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var c in customers)
+        {
+            var firstName = c?.FirstName?.Trim() ?? string.Empty;
+            var lastName = c?.LastName?.Trim() ?? string.Empty;
+            var contactNumber = c?.ContactNumber?.Trim() ?? string.Empty;
+            var address = c?.Address?.Trim() ?? string.Empty;
+
+            if (firstName.Length == 0 && lastName.Length == 0 && contactNumber.Length == 0 && address.Length == 0)
+            {
+                continue;
+            }
+
+            if (firstName.Length == 0 && lastName.Length == 0)
+            {
+                skipped.Add("Row skipped: customer name is required.");
+                continue;
+            }
+
+            if (firstName.Length == 0) firstName = "N/A";
+            if (lastName.Length == 0) lastName = "N/A";
+            if (contactNumber.Length == 0) contactNumber = "N/A";
+            if (address.Length == 0) address = "N/A";
+
+            if (firstName.Length > 45 || lastName.Length > 45)
+            {
+                skipped.Add($"Customer '{firstName} {lastName}': name exceeds 45 characters.");
+                continue;
+            }
+            if (contactNumber.Length > 30)
+            {
+                skipped.Add($"Customer '{firstName} {lastName}': contact number exceeds 30 characters.");
+                continue;
+            }
+            if (address.Length > 160)
+            {
+                skipped.Add($"Customer '{firstName} {lastName}': address exceeds 160 characters.");
+                continue;
+            }
+
+            var normFullName = NormalizeCustomerFullName(firstName, lastName);
+            if (!string.IsNullOrEmpty(normFullName) && !seenBatchNames.Add(normFullName))
+            {
+                skipped.Add($"Customer '{firstName} {lastName}' appears multiple times in batch.");
+                continue;
+            }
+
+            await using (var duplicateCheck = connection.CreateCommand())
+            {
+                duplicateCheck.CommandText = "SELECT `customer_Fname`, `customer_Lname` FROM `CUSTOMER`;";
+                bool duplicateExists = false;
+                await using var reader = await duplicateCheck.ExecuteReaderAsync(cancellationToken);
+                while (await reader.ReadAsync(cancellationToken))
+                {
+                    var existingFirst = reader.IsDBNull(0) ? string.Empty : reader.GetString(0);
+                    var existingLast = reader.IsDBNull(1) ? string.Empty : reader.GetString(1);
+                    if (NormalizeCustomerFullName(existingFirst, existingLast) == normFullName)
+                    {
+                        duplicateExists = true;
+                        break;
+                    }
+                }
+
+                if (duplicateExists)
+                {
+                    skipped.Add($"Customer '{firstName} {lastName}' already exists in database.");
+                    continue;
+                }
+            }
+
+            await using var insertCustomer = connection.CreateCommand();
+            insertCustomer.CommandText = """
+                INSERT INTO `CUSTOMER`
+                  (`customer_Fname`, `customer_Lname`, `customer_contactNo`, `customer_address`)
+                VALUES
+                  (@firstName, @lastName, @contactNumber, @address);
+                """;
+            insertCustomer.Parameters.AddWithValue("@firstName", firstName);
+            insertCustomer.Parameters.AddWithValue("@lastName", lastName);
+            insertCustomer.Parameters.AddWithValue("@contactNumber", contactNumber);
+            insertCustomer.Parameters.AddWithValue("@address", address);
+            await insertCustomer.ExecuteNonQueryAsync(cancellationToken);
+
+            createdList.Add(new CustomerItemDto
+            {
+                CustomerId = Convert.ToInt32(insertCustomer.LastInsertedId),
+                FirstName = firstName,
+                LastName = lastName,
+                FullName = CombineCustomerName(firstName, lastName),
+                ContactNumber = contactNumber,
+                Address = address
+            });
+        }
+
+        if (createdList.Count == 0)
+        {
+            return Results.Json(
+                new BatchCustomerResponse
+                {
+                    Success = false,
+                    Message = skipped.Count > 0 ? string.Join(" ", skipped) : "No valid customers to add.",
+                    Errors = skipped
+                },
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        return Results.Json(
+            new BatchCustomerResponse
+            {
+                Success = true,
+                Message = $"Successfully added {createdList.Count} customer(s).{(skipped.Count > 0 ? $" ({skipped.Count} skipped)" : "")}",
+                AddedCount = createdList.Count,
+                SkippedCount = skipped.Count,
+                Data = createdList,
+                Errors = skipped
+            },
+            statusCode: StatusCodes.Status201Created);
+    }
+    catch (Exception ex)
+    {
+        return Results.Json(
+            new BatchCustomerResponse { Success = false, Message = ex.Message },
             statusCode: StatusCodes.Status500InternalServerError);
     }
 }).RequireAuthorization();
@@ -693,29 +848,32 @@ app.MapPut("/api/customers/{customerId:int}", async (int customerId, HttpContext
             }
         }
 
-        await using (var duplicateCheck = connection.CreateCommand())
+        var normFullName = NormalizeCustomerFullName(firstName, lastName);
+        if (!string.IsNullOrEmpty(normFullName))
         {
-            duplicateCheck.CommandText = """
-                SELECT 1
-                FROM `CUSTOMER`
-                WHERE LOWER(TRIM(`customer_Fname`)) = LOWER(@firstName)
-                  AND LOWER(TRIM(`customer_Lname`)) = LOWER(@lastName)
-                  AND TRIM(`customer_contactNo`) = @contactNumber
-                  AND `customer_ID` <> @customerId
-                LIMIT 1;
-                """;
-            duplicateCheck.Parameters.AddWithValue("@firstName", firstName);
-            duplicateCheck.Parameters.AddWithValue("@lastName", lastName);
-            duplicateCheck.Parameters.AddWithValue("@contactNumber", contactNumber);
-            duplicateCheck.Parameters.AddWithValue("@customerId", customerId);
-
-            var duplicateExists = await duplicateCheck.ExecuteScalarAsync(cancellationToken);
-
-            if (duplicateExists is not null)
+            await using (var duplicateCheck = connection.CreateCommand())
             {
-                return Results.Json(
-                    new CustomerItemResponse { Success = false, Message = "That customer already exists." },
-                    statusCode: StatusCodes.Status409Conflict);
+                duplicateCheck.CommandText = "SELECT `customer_ID`, `customer_Fname`, `customer_Lname` FROM `CUSTOMER` WHERE `customer_ID` <> @customerId;";
+                duplicateCheck.Parameters.AddWithValue("@customerId", customerId);
+                bool duplicateExists = false;
+                await using var reader = await duplicateCheck.ExecuteReaderAsync(cancellationToken);
+                while (await reader.ReadAsync(cancellationToken))
+                {
+                    var existingFirst = reader.IsDBNull(1) ? string.Empty : reader.GetString(1);
+                    var existingLast = reader.IsDBNull(2) ? string.Empty : reader.GetString(2);
+                    if (NormalizeCustomerFullName(existingFirst, existingLast) == normFullName)
+                    {
+                        duplicateExists = true;
+                        break;
+                    }
+                }
+
+                if (duplicateExists)
+                {
+                    return Results.Json(
+                        new CustomerItemResponse { Success = false, Message = "That customer already exists." },
+                        statusCode: StatusCodes.Status409Conflict);
+                }
             }
         }
 
@@ -786,6 +944,7 @@ app.MapGet("/api/orders", async (HttpContext httpContext, MySqlConnectionFactory
                 c.`customer_Fname`,
                 c.`customer_Lname`,
                 c.`customer_contactNo`,
+                c.`customer_address`,
                 COALESCE(SUM(oi.`quantity` * p.`plant_Price`), 0.00) AS `amount`
             FROM `PLANT_ORDER` o
             JOIN `CUSTOMER` c ON c.`customer_ID` = o.`customer_ID`
@@ -798,7 +957,8 @@ app.MapGet("/api/orders", async (HttpContext httpContext, MySqlConnectionFactory
                 o.`order_status`,
                 c.`customer_Fname`,
                 c.`customer_Lname`,
-                c.`customer_contactNo`
+                c.`customer_contactNo`,
+                c.`customer_address`
             ORDER BY o.`date_Ordered` DESC, o.`order_ID` DESC;
             """;
 
@@ -809,6 +969,7 @@ app.MapGet("/api/orders", async (HttpContext httpContext, MySqlConnectionFactory
             var firstNameOrdinal = reader.GetOrdinal("customer_Fname");
             var lastNameOrdinal = reader.GetOrdinal("customer_Lname");
             var contactOrdinal = reader.GetOrdinal("customer_contactNo");
+            var addressOrdinal = reader.GetOrdinal("customer_address");
             var dateOrderedOrdinal = reader.GetOrdinal("date_Ordered");
             var statusOrdinal = reader.GetOrdinal("order_status");
             var amountOrdinal = reader.GetOrdinal("amount");
@@ -822,6 +983,7 @@ app.MapGet("/api/orders", async (HttpContext httpContext, MySqlConnectionFactory
                 OrderId = reader.GetInt32("order_ID"),
                 CustomerId = reader.GetInt32("customer_ID"),
                 CustomerName = CombineCustomerName(firstName, lastName),
+                Address = reader.IsDBNull(addressOrdinal) ? string.Empty : reader.GetString("customer_address"),
                 ContactNumber = reader.IsDBNull(contactOrdinal) ? string.Empty : reader.GetString("customer_contactNo"),
                 DateOrdered = dateOrdered,
                 Status = NormalizeOrderStatus(reader.IsDBNull(statusOrdinal) ? null : reader.GetString("order_status")),
@@ -875,7 +1037,8 @@ app.MapGet("/api/orders/{orderId:int}", async (int orderId, HttpContext httpCont
                     o.`order_status`,
                     c.`customer_Fname`,
                     c.`customer_Lname`,
-                    c.`customer_contactNo`
+                    c.`customer_contactNo`,
+                    c.`customer_address`
                 FROM `PLANT_ORDER` o
                 JOIN `CUSTOMER` c ON c.`customer_ID` = o.`customer_ID`
                 WHERE o.`order_ID` = @orderId
@@ -895,6 +1058,7 @@ app.MapGet("/api/orders/{orderId:int}", async (int orderId, HttpContext httpCont
             var firstNameOrdinal = orderReader.GetOrdinal("customer_Fname");
             var lastNameOrdinal = orderReader.GetOrdinal("customer_Lname");
             var contactOrdinal = orderReader.GetOrdinal("customer_contactNo");
+            var addressOrdinal = orderReader.GetOrdinal("customer_address");
             var dateOrderedOrdinal = orderReader.GetOrdinal("date_Ordered");
             var statusOrdinal = orderReader.GetOrdinal("order_status");
 
@@ -903,6 +1067,7 @@ app.MapGet("/api/orders/{orderId:int}", async (int orderId, HttpContext httpCont
                 orderReader.IsDBNull(firstNameOrdinal) ? string.Empty : orderReader.GetString("customer_Fname"),
                 orderReader.IsDBNull(lastNameOrdinal) ? string.Empty : orderReader.GetString("customer_Lname"));
             contactNumber = orderReader.IsDBNull(contactOrdinal) ? string.Empty : orderReader.GetString("customer_contactNo");
+            var customerAddress = orderReader.IsDBNull(addressOrdinal) ? string.Empty : orderReader.GetString("customer_address");
             dateOrdered = orderReader.IsDBNull(dateOrderedOrdinal) ? DateTime.Today : orderReader.GetDateTime("date_Ordered");
             status = NormalizeOrderStatus(orderReader.IsDBNull(statusOrdinal) ? null : orderReader.GetString("order_status"));
         }
@@ -955,6 +1120,7 @@ app.MapGet("/api/orders/{orderId:int}", async (int orderId, HttpContext httpCont
                     OrderId = orderId,
                     CustomerId = customerId,
                     CustomerName = customerName,
+                    Address = customerAddress,
                     ContactNumber = contactNumber,
                     DateOrdered = dateOrdered,
                     Status = status,
@@ -993,6 +1159,23 @@ app.MapPut("/api/orders/{orderId:int}/status", async (int orderId, HttpContext h
     {
         await using var connection = connectionFactory.CreateConnection();
         await connection.OpenAsync(cancellationToken);
+
+        await using var checkCommand = connection.CreateCommand();
+        checkCommand.CommandText = "SELECT `order_status` FROM `PLANT_ORDER` WHERE `order_ID` = @orderId LIMIT 1;";
+        checkCommand.Parameters.AddWithValue("@orderId", orderId);
+        var currentStatusObj = await checkCommand.ExecuteScalarAsync(cancellationToken);
+        if (currentStatusObj is null)
+        {
+            return Results.Json(
+                new OrderItemResponse { Success = false, Message = "The requested order could not be found." },
+                statusCode: StatusCodes.Status404NotFound);
+        }
+        if (string.Equals(currentStatusObj.ToString()?.Trim(), "delivered", StringComparison.OrdinalIgnoreCase))
+        {
+            return Results.Json(
+                new OrderItemResponse { Success = false, Message = "Delivered orders cannot have their status changed." },
+                statusCode: StatusCodes.Status400BadRequest);
+        }
 
         await using var command = connection.CreateCommand();
         command.CommandText = """
@@ -1292,20 +1475,30 @@ app.MapPut("/api/orders/{orderId:int}", async (int orderId, HttpContext httpCont
         {
             existingOrderLookup.Transaction = transaction;
             existingOrderLookup.CommandText = """
-                SELECT 1
+                SELECT `order_status`
                 FROM `PLANT_ORDER`
                 WHERE `order_ID` = @orderId
                 LIMIT 1;
                 """;
             existingOrderLookup.Parameters.AddWithValue("@orderId", orderId);
 
-            var existingOrder = await existingOrderLookup.ExecuteScalarAsync(cancellationToken);
+            var existingOrderStatusObj = await existingOrderLookup.ExecuteScalarAsync(cancellationToken);
 
-            if (existingOrder is null)
+            if (existingOrderStatusObj is null)
             {
                 return Results.Json(
                     new OrderItemResponse { Success = false, Message = "The requested order could not be found." },
                     statusCode: StatusCodes.Status404NotFound);
+            }
+            var isCurrentlyDelivered = string.Equals(existingOrderStatusObj.ToString()?.Trim(), "delivered", StringComparison.OrdinalIgnoreCase);
+            if (isCurrentlyDelivered)
+            {
+                if (!string.IsNullOrEmpty(request.Status) && !string.Equals(NormalizeOrderStatus(request.Status), "delivered", StringComparison.OrdinalIgnoreCase))
+                {
+                    return Results.Json(
+                        new OrderItemResponse { Success = false, Message = "Delivered orders cannot have their status changed." },
+                        statusCode: StatusCodes.Status400BadRequest);
+                }
             }
         }
 
@@ -1421,16 +1614,28 @@ app.MapPut("/api/orders/{orderId:int}", async (int orderId, HttpContext httpCont
         await using (var updateOrder = connection.CreateCommand())
         {
             updateOrder.Transaction = transaction;
-            updateOrder.CommandText = """
-                UPDATE `PLANT_ORDER`
-                SET `customer_ID` = @customerId,
-                    `date_Ordered` = @dateOrdered,
-                    `order_status` = @orderStatus
-                WHERE `order_ID` = @orderId;
-                """;
+            if (!isCurrentlyDelivered)
+            {
+                updateOrder.CommandText = """
+                    UPDATE `PLANT_ORDER`
+                    SET `customer_ID` = @customerId,
+                        `date_Ordered` = @dateOrdered,
+                        `order_status` = @orderStatus
+                    WHERE `order_ID` = @orderId;
+                    """;
+                updateOrder.Parameters.AddWithValue("@orderStatus", normalizedStatus);
+            }
+            else
+            {
+                updateOrder.CommandText = """
+                    UPDATE `PLANT_ORDER`
+                    SET `customer_ID` = @customerId,
+                        `date_Ordered` = @dateOrdered
+                    WHERE `order_ID` = @orderId;
+                    """;
+            }
             updateOrder.Parameters.AddWithValue("@customerId", customerId);
             updateOrder.Parameters.AddWithValue("@dateOrdered", orderDate);
-            updateOrder.Parameters.AddWithValue("@orderStatus", normalizedStatus);
             updateOrder.Parameters.AddWithValue("@orderId", orderId);
             await updateOrder.ExecuteNonQueryAsync(cancellationToken);
         }
@@ -2444,6 +2649,16 @@ static string CombineCustomerName(string firstName, string lastName)
     return string.Join(' ', new[] { firstName, lastName }.Where(static value => !string.IsNullOrWhiteSpace(value)));
 }
 
+static string NormalizeCustomerFullName(string? firstName, string? lastName)
+{
+    var f = (firstName ?? string.Empty).Trim();
+    var l = (lastName ?? string.Empty).Trim();
+    if (f.Equals("N/A", StringComparison.OrdinalIgnoreCase)) f = string.Empty;
+    if (l.Equals("N/A", StringComparison.OrdinalIgnoreCase)) l = string.Empty;
+    var combined = $"{f} {l}".Trim().ToLowerInvariant();
+    return System.Text.RegularExpressions.Regex.Replace(combined, @"\s+", " ");
+}
+
 static string NormalizeOrderStatus(string? value)
 {
     var normalized = (value ?? string.Empty)
@@ -2453,9 +2668,19 @@ static string NormalizeOrderStatus(string? value)
 
     return normalized switch
     {
-        "pending" => "pending",
-        "to_be_delivered" => "to_be_delivered",
-        "tobedelivered" => "to_be_delivered",
+        "pending" => "no_reply",
+        "no_reply" => "no_reply",
+        "noreply" => "no_reply",
+        "will_order" => "will_order",
+        "willorder" => "will_order",
+        "for_meetup" => "for_meetup",
+        "formeetup" => "for_meetup",
+        "will_pickup" => "will_pickup",
+        "willpickup" => "will_pickup",
+        "to_be_delivered" => "waiting_delivery",
+        "tobedelivered" => "waiting_delivery",
+        "waiting_delivery" => "waiting_delivery",
+        "waitingdelivery" => "waiting_delivery",
         "delivered" => "delivered",
         _ => string.Empty
     };

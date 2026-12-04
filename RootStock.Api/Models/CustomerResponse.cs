@@ -32,3 +32,18 @@ public sealed class CustomerItemDto
 
     public string Address { get; init; } = string.Empty;
 }
+
+public sealed class BatchCustomerResponse
+{
+    public bool Success { get; init; }
+
+    public string Message { get; init; } = string.Empty;
+
+    public int AddedCount { get; init; }
+
+    public int SkippedCount { get; init; }
+
+    public List<CustomerItemDto>? Data { get; init; }
+
+    public List<string>? Errors { get; init; }
+}

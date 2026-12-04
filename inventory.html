@@ -17,6 +17,7 @@
       <a class="active" href="inventory.html" aria-current="page">Inventory</a>
       <a href="orders.html">Orders</a>
       <a href="customers.html">Customers</a>
+      <a href="personnel.html">Personnel</a>
       <a href="reports.html">Reports</a>
       <a href="users.html" data-admin-only hidden>Users</a>
       <a href="#">About</a>
@@ -28,7 +29,10 @@
   <main class="dashboard-page">
     <section class="dashboard-content users-page" aria-labelledby="inventory-title">
       <div class="dashboard-header">
-        <h1 id="inventory-title">INVENTORY</h1>
+        <div style="display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap;">
+          <h1 id="inventory-title">INVENTORY</h1>
+          <span class="inventory-count-badge" data-inventory-count style="font-size: 0.95rem; font-weight: 700; color: #1e5631; background: rgba(30, 86, 49, 0.12); padding: 5px 14px; border-radius: 999px;">0 Plants</span>
+        </div>
 
         <div class="dashboard-toolbar">
           <button class="add-user-button" type="button" data-open-add-product>
@@ -46,20 +50,22 @@
       <p class="form-status users-feedback" data-inventory-feedback role="status" aria-live="polite"></p>
 
       <div class="data-table-card">
-        <table class="users-table">
+        <table class="users-table inventory-table">
           <thead>
             <tr>
-              <th><input type="checkbox" aria-label="Select all products"></th>
-              <th>PRODUCT</th>
-              <th>CLASSIFICATION</th>
-              <th>PRICE</th>
-              <th>AVAILABLE QUANTITY</th>
+              <th><input type="checkbox" aria-label="Select all products" data-select-all-inventory></th>
+              <th class="is-sortable" data-sort-key="catalogNumber">PRODUCT # <span class="sort-icon">↕</span></th>
+              <th class="is-sortable" data-sort-key="plantName">PRODUCT <span class="sort-icon">↕</span></th>
+              <th class="is-sortable" data-sort-key="classificationName">CLASSIFICATION <span class="sort-icon">↕</span></th>
+              <th class="is-sortable" data-sort-key="price">PRICE <span class="sort-icon">↕</span></th>
+              <th class="is-sortable" data-sort-key="costPrice">COST PRICE <span class="sort-icon">↕</span></th>
+              <th class="is-sortable" data-sort-key="stockQuantity">AVAILABLE QUANTITY <span class="sort-icon">↕</span></th>
               <th>ACTION</th>
             </tr>
           </thead>
           <tbody id="inventory-table-body" data-inventory-table-body>
             <tr>
-              <td colspan="6">Loading inventory...</td>
+              <td colspan="8">Loading inventory...</td>
             </tr>
           </tbody>
         </table>
@@ -84,17 +90,22 @@
 
           <div class="field-group">
             <label for="product-classification">Classification</label>
-            <input id="product-classification" name="classificationName" type="text" maxlength="45" required>
+            <input id="product-classification" name="classificationName" type="text" maxlength="45">
           </div>
 
           <div class="field-group">
             <label for="product-price">Price</label>
-            <input id="product-price" name="price" type="number" min="0" step="0.01" inputmode="decimal" required>
+            <input id="product-price" name="price" type="number" min="0" step="0.01" inputmode="decimal">
+          </div>
+
+          <div class="field-group">
+            <label for="product-cost-price">Cost Price</label>
+            <input id="product-cost-price" name="costPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Leave empty for N/A">
           </div>
 
           <div class="field-group">
             <label for="product-stock">Available Quantity</label>
-            <input id="product-stock" name="stockQuantity" type="number" min="0" step="1" inputmode="numeric" required>
+            <input id="product-stock" name="stockQuantity" type="number" min="0" step="1" inputmode="numeric">
           </div>
         </div>
 
@@ -107,7 +118,33 @@
       </form>
     </section>
   </div>
+
+  <!-- Floating Delete Button (Bottom-Right) -->
+  <button class="floating-delete-btn" type="button" data-inventory-bulk-bar data-inventory-bulk-delete hidden>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+    <span>Delete</span>
+  </button>
+
+  <!-- Delete Confirmation Modal -->
+  <div class="modal-backdrop" data-inventory-delete-confirm-modal hidden>
+    <section class="user-modal nursery-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="inventory-delete-confirm-title">
+      <div class="user-modal-header">
+        <h2 id="inventory-delete-confirm-title" style="color: #b91c1c;">Confirm Deletion</h2>
+      </div>
+      <p style="margin: 16px 0; font-size: 14px; color: #374151; line-height: 1.5;" data-inventory-delete-confirm-message>
+        Are you sure you want to delete the selected product(s)? This action cannot be undone.
+      </p>
+      <div class="user-modal-actions" style="display: flex; gap: 12px; justify-content: flex-end;">
+        <button class="modal-secondary-button" type="button" data-inventory-delete-confirm-cancel>Cancel</button>
+        <button class="add-user-button" type="button" data-inventory-delete-confirm-proceed style="background: #ef4444; color: #fff;">
+          <strong>Delete</strong>
+        </button>
+      </div>
+    </section>
+  </div>
+
   <script src="auth.js?v=20260509"></script>
-  <script src="inventory.js?v=20260510-2"></script>
+  <script src="table-sort.js?v=20260512"></script>
+  <script src="inventory.js?v=20260512"></script>
 </body>
 </html>

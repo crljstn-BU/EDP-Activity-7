@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RootStock Personnel</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-navbar">
+    <a class="app-brand" href="inventory.html" aria-label="RootStock home">
+      <img src="logo.png" alt="" width="601" height="601">
+      <span>ROOTSTOCK</span>
+    </a>
+
+    <nav class="app-nav" aria-label="Main navigation">
+      <a href="inventory.html">Inventory</a>
+      <a href="orders.html">Orders</a>
+      <a href="customers.html">Customers</a>
+      <a class="active" href="personnel.html" aria-current="page">Personnel</a>
+      <a href="reports.html">Reports</a>
+      <a href="users.html" data-admin-only hidden>Users</a>
+      <a href="#">About</a>
+    </nav>
+
+    <a class="profile-button" href="profile.html" aria-label="My profile">RS</a>
+  </header>
+
+  <main class="dashboard-page">
+    <section class="dashboard-content users-page" aria-labelledby="personnel-title">
+      <div class="dashboard-header">
+        <h1 id="personnel-title">DELIVERY PERSONNEL</h1>
+
+        <div class="dashboard-toolbar">
+          <button class="add-user-button" type="button" data-open-personnel-modal>
+            Add Personnel
+            <span aria-hidden="true">+</span>
+          </button>
+
+          <label class="dashboard-search">
+            <span class="sr-only">Search for personnel</span>
+            <input type="search" placeholder="Search Personnel..." data-personnel-search>
+          </label>
+        </div>
+      </div>
+
+      <!-- Personnel Summary Metric Cards -->
+      <div class="personnel-metrics-container">
+        <div class="personnel-metric-card">
+          <div class="personnel-metric-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+          </div>
+          <div class="personnel-metric-info">
+            <span class="metric-title">Total Personnel</span>
+            <span class="metric-num" data-metric-total-personnel>0</span>
+          </div>
+        </div>
+
+        <div class="personnel-metric-card">
+          <div class="personnel-metric-icon" style="background: #e0f2fe; color: #0284c7;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+          </div>
+          <div class="personnel-metric-info">
+            <span class="metric-title">Active Personnel</span>
+            <span class="metric-num" data-metric-active-personnel>0</span>
+          </div>
+        </div>
+
+        <div class="personnel-metric-card">
+          <div class="personnel-metric-icon" style="background: #fef3c7; color: #d97706;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
+          </div>
+          <div class="personnel-metric-info">
+            <span class="metric-title">Total Deliveries</span>
+            <span class="metric-num" data-metric-total-deliveries>0</span>
+          </div>
+        </div>
+
+        <div class="personnel-metric-card">
+          <div class="personnel-metric-icon" style="background: #dcfce7; color: #15803d;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+          </div>
+          <div class="personnel-metric-info">
+            <span class="metric-title">Total 10% Profit Commission</span>
+            <span class="metric-num" style="color: #15803d;" data-metric-total-commission>PHP 0.00</span>
+          </div>
+        </div>
+      </div>
+
+      <p class="form-status users-feedback" data-personnel-feedback role="status" aria-live="polite"></p>
+
+      <div class="data-table-card">
+        <table class="users-table personnel-table">
+          <thead>
+            <tr>
+              <th style="width: 40px; text-align: center;">
+                <input type="checkbox" data-personnel-select-all aria-label="Select all personnel">
+              </th>
+              <th class="is-sortable" data-sort-key="personnelId">ID <span class="sort-icon">↕</span></th>
+              <th class="is-sortable" data-sort-key="fullName">NAME <span class="sort-icon">↕</span></th>
+              <th class="is-sortable" data-sort-key="contactNo">CONTACT NO. <span class="sort-icon">↕</span></th>
+              <th class="is-sortable" data-sort-key="email">EMAIL <span class="sort-icon">↕</span></th>
+              <th class="is-sortable" data-sort-key="address">ADDRESS <span class="sort-icon">↕</span></th>
+              <th class="is-sortable" data-sort-key="status">STATUS <span class="sort-icon">↕</span></th>
+              <th class="is-sortable" data-sort-key="deliveriesCount">DELIVERIES <span class="sort-icon">↕</span></th>
+              <th class="is-sortable" data-sort-key="totalCommission">COMMISSION (10% PROFIT) <span class="sort-icon">↕</span></th>
+              <th>ACTION</th>
+            </tr>
+          </thead>
+          <tbody data-personnel-table-body>
+            <tr>
+              <td colspan="10">Loading personnel...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Add / Edit Personnel Modal -->
+  <div class="modal-backdrop" data-personnel-modal hidden>
+    <section class="user-modal" role="dialog" aria-modal="true" aria-labelledby="personnel-modal-title" style="max-width: 520px;">
+      <div class="user-modal-header" style="display: flex; justify-content: space-between; align-items: center;">
+        <h2 id="personnel-modal-title" data-personnel-modal-title>Add Personnel</h2>
+        <button type="button" class="customer-history-close-btn" data-close-personnel-modal aria-label="Close modal">&times;</button>
+      </div>
+
+      <form data-personnel-form novalidate>
+        <p class="form-status" data-personnel-form-status role="status" aria-live="polite"></p>
+
+        <input type="hidden" name="personnelId" data-personnel-id-hidden>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+          <div>
+            <label for="personnel-fname" style="display: block; font-size: 13px; font-weight: 700; color: #1e5631; margin-bottom: 4px;">First Name *</label>
+            <input id="personnel-fname" name="firstName" type="text" required maxlength="80" style="width: 100%; height: 40px; padding: 0 12px; border: 1.5px solid #cbd5e1; border-radius: 6px;">
+          </div>
+          <div>
+            <label for="personnel-lname" style="display: block; font-size: 13px; font-weight: 700; color: #1e5631; margin-bottom: 4px;">Last Name *</label>
+            <input id="personnel-lname" name="lastName" type="text" required maxlength="80" style="width: 100%; height: 40px; padding: 0 12px; border: 1.5px solid #cbd5e1; border-radius: 6px;">
+          </div>
+        </div>
+
+        <div style="margin-bottom: 14px;">
+          <label for="personnel-contact" style="display: block; font-size: 13px; font-weight: 700; color: #1e5631; margin-bottom: 4px;">Contact Number</label>
+          <input id="personnel-contact" name="contactNo" type="tel" placeholder="09XX-XXX-XXXX" maxlength="30" style="width: 100%; height: 40px; padding: 0 12px; border: 1.5px solid #cbd5e1; border-radius: 6px;">
+        </div>
+
+        <div style="margin-bottom: 14px;">
+          <label for="personnel-email" style="display: block; font-size: 13px; font-weight: 700; color: #1e5631; margin-bottom: 4px;">Email Address</label>
+          <input id="personnel-email" name="email" type="email" placeholder="personnel@domain.com" maxlength="120" style="width: 100%; height: 40px; padding: 0 12px; border: 1.5px solid #cbd5e1; border-radius: 6px;">
+        </div>
+
+        <div style="margin-bottom: 14px;">
+          <label for="personnel-address" style="display: block; font-size: 13px; font-weight: 700; color: #1e5631; margin-bottom: 4px;">Address / Assigned Area</label>
+          <input id="personnel-address" name="address" type="text" placeholder="e.g. Legazpi City, Albay" maxlength="160" style="width: 100%; height: 40px; padding: 0 12px; border: 1.5px solid #cbd5e1; border-radius: 6px;">
+        </div>
+
+        <div style="margin-bottom: 20px;">
+          <label for="personnel-status" style="display: block; font-size: 13px; font-weight: 700; color: #1e5631; margin-bottom: 4px;">Status</label>
+          <select id="personnel-status" name="status" style="width: 100%; height: 40px; padding: 0 12px; border: 1.5px solid #cbd5e1; border-radius: 6px; background: #fff;">
+            <option value="active">Active (Eligible for deliveries)</option>
+            <option value="inactive">Inactive</option>
+          </select>
+        </div>
+
+        <div class="user-modal-actions" style="display: flex; gap: 12px; justify-content: flex-end;">
+          <button class="modal-secondary-button" type="button" data-close-personnel-modal>Cancel</button>
+          <button class="add-user-button" type="submit" data-submit-personnel-button style="background: #1e5631; color: #fff;">
+            <strong>Save Personnel</strong>
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <!-- Delete Personnel Confirm Modal -->
+  <div class="modal-backdrop" data-personnel-delete-modal hidden>
+    <section class="user-modal nursery-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="personnel-delete-title">
+      <div class="user-modal-header">
+        <h2 id="personnel-delete-title" style="color: #b91c1c;">Confirm Deletion</h2>
+      </div>
+      <p style="margin: 16px 0; font-size: 14px; color: #374151; line-height: 1.5;" data-personnel-delete-message>
+        Are you sure you want to delete this personnel?
+      </p>
+      <div class="user-modal-actions" style="display: flex; gap: 12px; justify-content: flex-end;">
+        <button class="modal-secondary-button" type="button" data-personnel-delete-cancel>Cancel</button>
+        <button class="add-user-button" type="button" data-personnel-delete-proceed style="background: #ef4444; color: #fff;">
+          <strong>Delete</strong>
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Delivery History & Commissions Modal -->
+  <div class="modal-backdrop" data-personnel-history-modal hidden>
+    <section class="user-modal personnel-history-modal" role="dialog" aria-modal="true" aria-labelledby="personnel-history-title">
+      <div class="user-modal-header" style="display: flex; justify-content: space-between; align-items: center;">
+        <h2 id="personnel-history-title" style="color: #15803d; display: flex; align-items: center; gap: 8px;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+          <span data-history-personnel-name>Delivery History & Commissions</span>
+        </h2>
+        <button type="button" class="customer-history-close-btn" data-close-personnel-history aria-label="Close history">&times;</button>
+      </div>
+
+      <div class="batch-metrics-grid" style="margin: 16px 0;">
+        <div class="batch-metric-box">
+          <span>Total Deliveries</span>
+          <strong data-history-deliveries-count>0</strong>
+        </div>
+        <div class="batch-metric-box">
+          <span>Total Profit Handled</span>
+          <strong data-history-total-profit>PHP 0.00</strong>
+        </div>
+        <div class="batch-metric-box">
+          <span>Total Commission Earned (10%)</span>
+          <strong class="is-commission" data-history-total-commission>PHP 0.00</strong>
+        </div>
+      </div>
+
+      <div class="batch-orders-preview" style="max-height: 320px;" data-history-deliveries-list>
+        <!-- Table rows of delivered orders -->
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; margin-top: 18px;">
+        <button class="modal-secondary-button" type="button" data-close-personnel-history>Close</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Floating Delete Button (Bottom-Right, hidden by default unless personnel are selected) -->
+  <button class="floating-delete-btn" type="button" data-personnel-bulk-bar data-personnel-bulk-delete hidden>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="3 6 5 6 21 6"></polyline>
+      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+      <line x1="10" y1="11" x2="10" y2="17"></line>
+      <line x1="14" y1="11" x2="14" y2="17"></line>
+    </svg>
+    <span>Delete</span>
+  </button>
+
+  <script src="auth.js"></script>
+  <script src="table-sort.js"></script>
+  <script src="personnel.js"></script>
+</body>
+</html>

@@ -19,6 +19,7 @@
       <a href="inventory.html">Inventory</a>
       <a href="orders.html">Orders</a>
       <a href="customers.html">Customers</a>
+      <a href="personnel.html">Personnel</a>
       <a class="active" href="reports.html" aria-current="page">Reports</a>
       <a href="users.html" data-admin-only hidden>Users</a>
       <a href="#">About</a>
@@ -65,10 +66,10 @@
           <table class="users-table reports-table">
             <thead>
               <tr>
-                <th>File Name</th>
-                <th>Report Type</th>
-                <th>Date Exported</th>
-                <th>Exported By</th>
+                <th class="is-sortable" data-sort-key="fileName">File Name <span class="sort-icon">↕</span></th>
+                <th class="is-sortable" data-sort-key="reportType">Report Type <span class="sort-icon">↕</span></th>
+                <th class="is-sortable" data-sort-key="exportedAt">Date Exported <span class="sort-icon">↕</span></th>
+                <th class="is-sortable" data-sort-key="exportedBy">Exported By <span class="sort-icon">↕</span></th>
                 <th>Action</th>
               </tr>
             </thead>
@@ -111,6 +112,7 @@
   </div>
 
   <script src="auth.js?v=20260509"></script>
-  <script src="reports.js?v=20260511"></script>
+  <script src="table-sort.js?v=20260512"></script>
+  <script src="reports.js?v=20260512"></script>
 </body>
 </html>

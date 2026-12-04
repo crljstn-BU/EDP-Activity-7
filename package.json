@@ -1,0 +1,18 @@
+{
+  "name": "rootstock",
+  "version": "1.0.0",
+  "description": "RootStock - Plant Inventory Management System (SQLite)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "db:build": "node scripts/build_database.js"
+  },
+  "author": "Carl Justine Tuazon",
+  "license": "ISC",
+  "dependencies": {
+    "html2canvas": "^1.4.1"
+  },
+  "devDependencies": {
+    "xlsx": "^0.18.5"
+  }
+}

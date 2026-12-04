@@ -40,6 +40,7 @@ public class OrderListItemDto
     public decimal Amount { get; init; }
     public int CustomerId { get; init; }
     public string CustomerName { get; init; } = string.Empty;
+    public string Address { get; init; } = string.Empty;
     public string ContactNumber { get; init; } = string.Empty;
     public DateTime DateOrdered { get; init; }
 }

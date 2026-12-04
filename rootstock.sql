@@ -1,116 +1,108 @@
-CREATE DATABASE IF NOT EXISTS `rootstock` DEFAULT CHARACTER SET utf8mb4;
-USE `rootstock`;
+-- RootStock Database Schema & Default Admin Setup
+-- Compatible with SQLite and portable SQL (No XAMPP or MySQL daemon required)
 
-CREATE TABLE IF NOT EXISTS `CUSTOMER` (
-  `customer_ID` INT NOT NULL AUTO_INCREMENT,
-  `customer_Fname` VARCHAR(45) NULL,
-  `customer_Lname` VARCHAR(45) NULL,
-  `customer_contactNo` VARCHAR(30) NULL,
-  `customer_address` VARCHAR(160) NULL,
-  `customer_created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`customer_ID`)
-) ENGINE = InnoDB;
+PRAGMA foreign_keys = ON;
 
-CREATE TABLE IF NOT EXISTS `PLANT_ORDER` (
-  `order_ID` INT NOT NULL AUTO_INCREMENT,
-  `customer_ID` INT NOT NULL,
-  `date_Ordered` DATETIME NULL,
-  `order_status` VARCHAR(30) NOT NULL DEFAULT 'pending',
-  PRIMARY KEY (`order_ID`),
-  INDEX `fk_ORDER_CUSTOMER_idx` (`customer_ID`),
-  CONSTRAINT `fk_ORDER_CUSTOMER`
-    FOREIGN KEY (`customer_ID`)
-    REFERENCES `CUSTOMER` (`customer_ID`)
-    ON DELETE NO ACTION
-    ON UPDATE NO ACTION
-) ENGINE = InnoDB;
+CREATE TABLE IF NOT EXISTS CUSTOMER (
+  customer_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+  customer_Fname TEXT,
+  customer_Lname TEXT,
+  customer_contactNo TEXT,
+  customer_address TEXT,
+  customer_created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
 
-CREATE TABLE IF NOT EXISTS `CLASSIFICATION` (
-  `class_ID` INT NOT NULL AUTO_INCREMENT,
-  `class_Name` VARCHAR(45) NULL,
-  PRIMARY KEY (`class_ID`)
-) ENGINE = InnoDB;
+CREATE TABLE IF NOT EXISTS CLASSIFICATION (
+  class_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+  class_Name TEXT UNIQUE
+);
 
-CREATE TABLE IF NOT EXISTS `PLANT` (
-  `plant_ID` INT NOT NULL AUTO_INCREMENT,
-  `class_ID` INT NOT NULL,
-  `plant_Name` VARCHAR(45) NULL,
-  `plant_Price` DECIMAL(10,2) NULL,
-  `plant_StockQuantity` INT NULL,
-  `plant_last_restocked_at` DATETIME NULL,
-  PRIMARY KEY (`plant_ID`),
-  INDEX `fk_PLANT_CLASSIFICATION1_idx` (`class_ID`),
-  CONSTRAINT `fk_PLANT_CLASSIFICATION1`
-    FOREIGN KEY (`class_ID`)
-    REFERENCES `CLASSIFICATION` (`class_ID`)
-    ON DELETE NO ACTION
-    ON UPDATE NO ACTION
-) ENGINE = InnoDB;
+CREATE TABLE IF NOT EXISTS PLANT (
+  plant_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+  class_ID INTEGER NOT NULL,
+  plant_Name TEXT NOT NULL,
+  plant_Price NUMERIC NOT NULL,
+  plant_CostPrice NUMERIC,
+  plant_PreviousCostPrice NUMERIC,
+  plant_PickupPrice NUMERIC,
+  plant_ResellerPrice NUMERIC,
+  plant_StockQuantity INTEGER NOT NULL DEFAULT 40,
+  plant_last_restocked_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+  FOREIGN KEY (class_ID) REFERENCES CLASSIFICATION (class_ID) ON DELETE RESTRICT ON UPDATE CASCADE
+);
 
-CREATE TABLE IF NOT EXISTS `ORDER_INCLUSION` (
-  `inclusion_ID` INT NOT NULL AUTO_INCREMENT,
-  `order_ID` INT NOT NULL,
-  `plant_ID` INT NOT NULL,
-  `quantity` INT NULL,
-  PRIMARY KEY (`inclusion_ID`),
-  INDEX `fk_ORDER_INCLUSION_ORDER1_idx` (`order_ID`),
-  INDEX `fk_ORDER_INCLUSION_PLANT1_idx` (`plant_ID`),
-  CONSTRAINT `fk_ORDER_INCLUSION_ORDER1`
-    FOREIGN KEY (`order_ID`)
-    REFERENCES `PLANT_ORDER` (`order_ID`)
-    ON DELETE NO ACTION
-    ON UPDATE NO ACTION,
-  CONSTRAINT `fk_ORDER_INCLUSION_PLANT1`
-    FOREIGN KEY (`plant_ID`)
-    REFERENCES `PLANT` (`plant_ID`)
-    ON DELETE NO ACTION
-    ON UPDATE NO ACTION
-) ENGINE = InnoDB;
+CREATE TABLE IF NOT EXISTS PERSONNEL (
+  personnel_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+  first_Name TEXT NOT NULL,
+  last_Name TEXT NOT NULL,
+  contact_No TEXT,
+  email TEXT,
+  address TEXT,
+  status TEXT NOT NULL DEFAULT 'active',
+  created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
 
-CREATE TABLE IF NOT EXISTS `ADMIN_ACCOUNTS` (
-  `admin_ID` INT NOT NULL AUTO_INCREMENT,
-  `username` VARCHAR(60) NOT NULL,
-  `password_hash` VARCHAR(255) NOT NULL,
-  `first_Name` VARCHAR(45) NULL,
-  `last_Name` VARCHAR(45) NULL,
-  `email` VARCHAR(255) NOT NULL,
-  `status` ENUM('active', 'inactive') NOT NULL DEFAULT 'active',
-  `address` VARCHAR(120) NULL,
-  `phone_number` VARCHAR(30) NULL,
-  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`admin_ID`),
-  UNIQUE INDEX `ux_admin_username` (`username`),
-  UNIQUE INDEX `ux_admin_email` (`email`)
-) ENGINE = InnoDB;
+CREATE TABLE IF NOT EXISTS PLANT_ORDER (
+  order_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+  customer_ID INTEGER NOT NULL,
+  personnel_ID INTEGER,
+  date_Ordered TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+  order_status TEXT NOT NULL DEFAULT 'pending',
+  order_discount NUMERIC DEFAULT 0,
+  price_type TEXT DEFAULT 'retail',
+  commission_amount NUMERIC DEFAULT 0,
+  commission_rate NUMERIC DEFAULT 0.10,
+  FOREIGN KEY (customer_ID) REFERENCES CUSTOMER (customer_ID) ON DELETE RESTRICT ON UPDATE CASCADE,
+  FOREIGN KEY (personnel_ID) REFERENCES PERSONNEL (personnel_ID) ON DELETE SET NULL ON UPDATE CASCADE
+);
 
-CREATE TABLE IF NOT EXISTS `PASSWORD_RESET_REQUESTS` (
-  `request_ID` INT NOT NULL AUTO_INCREMENT,
-  `requested_user_ID` INT NOT NULL,
-  `requested_username` VARCHAR(60) NOT NULL,
-  `requested_email` VARCHAR(255) NOT NULL,
-  `requested_full_name` VARCHAR(91) NOT NULL,
-  `status` ENUM('pending', 'approved', 'denied') NOT NULL DEFAULT 'pending',
-  `requested_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `reviewed_at` DATETIME NULL,
-  `reviewed_by_user_ID` INT NULL,
-  PRIMARY KEY (`request_ID`),
-  INDEX `ix_password_reset_requests_user` (`requested_user_ID`),
-  INDEX `ix_password_reset_requests_status` (`status`),
-  INDEX `ix_password_reset_requests_requested_at` (`requested_at`)
-) ENGINE = InnoDB;
+CREATE TABLE IF NOT EXISTS ORDER_INCLUSION (
+  inclusion_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+  order_ID INTEGER NOT NULL,
+  plant_ID INTEGER NOT NULL,
+  quantity INTEGER NOT NULL DEFAULT 1,
+  unit_price NUMERIC,
+  cost_price NUMERIC,
+  FOREIGN KEY (order_ID) REFERENCES PLANT_ORDER (order_ID) ON DELETE CASCADE ON UPDATE CASCADE,
+  FOREIGN KEY (plant_ID) REFERENCES PLANT (plant_ID) ON DELETE RESTRICT ON UPDATE CASCADE
+);
 
-CREATE TABLE IF NOT EXISTS `EXPORT_HISTORY` (
-  `export_ID` INT NOT NULL AUTO_INCREMENT,
-  `file_name` VARCHAR(255) NOT NULL,
-  `report_type` VARCHAR(100) NOT NULL,
-  `file_data` LONGBLOB NOT NULL,
-  `exported_by_admin_ID` INT NOT NULL,
-  `exported_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`export_ID`),
-  INDEX `fk_EXPORT_ADMIN_idx` (`exported_by_admin_ID`),
-  CONSTRAINT `fk_EXPORT_ADMIN`
-    FOREIGN KEY (`exported_by_admin_ID`)
-    REFERENCES `ADMIN_ACCOUNTS` (`admin_ID`)
-    ON DELETE CASCADE
-    ON UPDATE NO ACTION
-) ENGINE = InnoDB;
+CREATE TABLE IF NOT EXISTS ADMIN_ACCOUNTS (
+  admin_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+  username TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  first_Name TEXT,
+  last_Name TEXT,
+  email TEXT NOT NULL UNIQUE,
+  status TEXT NOT NULL DEFAULT 'active',
+  address TEXT,
+  phone_number TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
+CREATE TABLE IF NOT EXISTS PASSWORD_RESET_REQUESTS (
+  request_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+  requested_user_ID INTEGER NOT NULL,
+  requested_username TEXT NOT NULL,
+  requested_email TEXT NOT NULL,
+  requested_full_name TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  requested_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+  reviewed_at TEXT,
+  reviewed_by_user_ID INTEGER,
+  FOREIGN KEY (requested_user_ID) REFERENCES ADMIN_ACCOUNTS (admin_ID) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS EXPORT_HISTORY (
+  export_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+  file_name TEXT NOT NULL,
+  report_type TEXT NOT NULL,
+  file_data BLOB NOT NULL,
+  exported_by_admin_ID INTEGER NOT NULL,
+  exported_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+  FOREIGN KEY (exported_by_admin_ID) REFERENCES ADMIN_ACCOUNTS (admin_ID) ON DELETE CASCADE
+);
+
+-- Default Admin Account
+INSERT OR IGNORE INTO ADMIN_ACCOUNTS (username, password_hash, first_Name, last_Name, email, status, address, phone_number)
+VALUES ('admin', 'pbkdf2$100000$+iHZ55J2DC8sWou4sx/Cug==$E/T0y8Hm1d0MPGH4lmKNjhzUVu67AEqRFLvnfkcbsxw=', 'Justin', 'Tuazon', 'justin123@gmail.com', 'active', 'Legazpi City, Albay', '0917-123-4567');
